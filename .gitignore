@@ -1,0 +1,18 @@
+# Local database settings (copy src/config.example.php to src/config.php)
+/src/config.php
+
+# Files created while the app runs: payment slips, profile pictures, ticket QR codes
+/src/images/*
+!/src/images/.gitkeep
+/src/user_images/*
+!/src/user_images/user_default.png
+/src/qrcodes/*
+!/src/qrcodes/MEI_QR.png
+/src/phpqrcode/*-errors.txt
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
