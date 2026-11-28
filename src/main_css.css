@@ -1,0 +1,57 @@
+/* <!-- Font Kanit -->
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@200&display=swap" rel="stylesheet">
+  <!-- Font Rammetto -->
+  <link href="https://fonts.googleapis.com/css2?family=Rammetto+One&display=swap" rel="stylesheet"> */
+
+
+/* Headings */
+.rammeto{
+    
+    font-family: 'Rammetto One', cursive;
+}
+
+/* Body text */
+.kanit{
+    
+    font-family: 'Kanit', sans-serif;
+}
+
+/* Light green */
+.ptlightgreen{
+    color: #395902;
+}
+
+/* Dark green */
+.ptdarkgreen{
+    color: #284001;
+}
+
+/* Yellow-green */
+.ptyellow{
+    color: #FBB03B;
+}
+
+/* White-green */
+.ptwhite{
+    color: #ffffff;
+}
+
+/* Light green background */
+.bglightgreen{
+    background-color: #395902;
+}
+
+/* Dark green background */
+.bgdarkgreen{
+    background-color: #284001;
+}
+
+/* Yellow-green background */
+.bgyellow{
+    background-color: #FBB03B;
+}
+
+/* White-green background */
+.bgwhite{
+    background-color: #ffffff;
+}
