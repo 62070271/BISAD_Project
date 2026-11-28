@@ -131,17 +131,29 @@ def csrf_token_in(page):
 
 
 def at_the_same_time(*actions):
-    """Run the given functions together, each in its own thread, and return their results in order."""
+    """Run the given functions together, each in its own thread, and return their results in order.
+
+    An error inside a thread does not stop the program by itself: the thread
+    just ends and its result stays empty. So errors are collected here and
+    raised again afterwards. A check on "what the two requests did" must not
+    pass when one of them never reached the server.
+    """
     results_by_position = [None] * len(actions)
+    errors = []
 
     def run(position, action):
-        results_by_position[position] = action()
+        try:
+            results_by_position[position] = action()
+        except Exception as error:      # collected, then raised again below
+            errors.append(error)
 
     threads = [threading.Thread(target=run, args=(position, action)) for position, action in enumerate(actions)]
     for thread in threads:
         thread.start()
     for thread in threads:
         thread.join()
+    if errors:
+        raise errors[0]
     return results_by_position
 
 
@@ -575,6 +587,24 @@ def test_finance(customer, order_id, slip, tomorrow, picture):
     status, location, _ = finance.review_slip(stray, "approve", token=token)
     check("a second slip cannot approve an order twice", status == 302 and "notPending" in location and approved_once(), f"{status} {location}")
     sql(f"DELETE FROM SLIP_OF_PAYMENT WHERE slip_id={stray}")
+
+    # The app's rule is that a slip must be sent before the visit date. A slip
+    # dated on the visit date fails its order the next time a page is loaded.
+    # Approving it first, with no page load in between, must not issue a
+    # ticket. (The date is changed in the database to make the slip late.)
+    customer.book(tomorrow, kids=1)
+    customer.post("up_payment_back.php", {"upload_payment": ""})
+    customer.post("uploadslip_back.php", {"submit": "Upload"}, files=upload("late.png", picture))
+    late = sql("SELECT slip_id, order_id FROM SLIP_OF_PAYMENT ORDER BY slip_id DESC LIMIT 1")[0]
+    sql(f"UPDATE SLIP_OF_PAYMENT SET time_stamp = (SELECT booking_date FROM ORDERS WHERE order_id={late[1]}) WHERE slip_id={late[0]}")
+    status, location, _ = finance.review_slip(late[0], "approve", token=token)
+    check("a slip sent on the visit date cannot be approved",
+          status == 302 and "notPending" in location
+          and sql(f"SELECT COUNT(*) FROM CONFIRM_SLIP WHERE slip_id={late[0]}") == [["0"]]
+          and sql(f"SELECT status FROM ORDERS WHERE order_id={late[1]}") != [["Complete"]], f"{status} {location}")
+    finance.get("prove.php")
+    check("the late slip's order is failed when the slip page is next loaded",
+          sql(f"SELECT status FROM ORDERS WHERE order_id={late[1]}") == [["Fail"]] and approved_once())
     confirm_id = confirm[0][0] if confirm else "0"
     qr = sql(f"SELECT qr_code, qrcode_status, user_id FROM QR_CODE WHERE confirm_id={confirm_id}")
     check("QR code row is created as valid", len(qr) == 1 and qr[0][1] == "1" and qr[0][2] == "1", qr)
@@ -647,13 +677,16 @@ def test_finance(customer, order_id, slip, tomorrow, picture):
         customer.post("uploadslip_back.php", {"submit": "Upload"}, files=upload("slip4.png", picture))
         slip_now = sql("SELECT slip_id, order_id FROM SLIP_OF_PAYMENT ORDER BY slip_id DESC LIMIT 1")[0]
         tokens = [csrf_token_in(browser.get("prove.php")[2]) for browser in (finance, second_finance)]
-        at_the_same_time(lambda: finance.review_slip(slip_now[0], "approve", token=tokens[0]),
-                         lambda: second_finance.review_slip(slip_now[0], "reject", token=tokens[1]))
+        answers = at_the_same_time(lambda: finance.review_slip(slip_now[0], "approve", token=tokens[0]),
+                                   lambda: second_finance.review_slip(slip_now[0], "reject", token=tokens[1]))
         outcome = sql(f"SELECT (SELECT status FROM ORDERS WHERE order_id={slip_now[1]}), "
                       f"(SELECT COUNT(*) FROM CONFIRM_SLIP WHERE slip_id={slip_now[0]}), "
                       f"(SELECT COUNT(*) FROM SUMMARY_ACCOUNT S JOIN CONFIRM_SLIP C USING (confirm_id) WHERE C.slip_id={slip_now[0]})")
-        if outcome not in ([["Complete", "1", "1"]], [["Fail", "0", "0"]]):
-            wrong_rounds.append((round_number, outcome))
+        # Both requests must have been answered, one as the winner and one
+        # as "already handled", and the data must match whoever won.
+        one_winner = sorted("notPending" in answer[1] for answer in answers) == [False, True]
+        if not one_winner or outcome not in ([["Complete", "1", "1"]], [["Fail", "0", "0"]]):
+            wrong_rounds.append((round_number, outcome, [answer[:2] for answer in answers]))
     check("approving and rejecting one slip at the same moment leaves one clear result", not wrong_rounds, wrong_rounds)
 
     # The same customer sends two slips for one unpaid order together, as a

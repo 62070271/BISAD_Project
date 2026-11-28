@@ -173,12 +173,22 @@
     function claim_pending_slip($db_con, $slip_id) {
       // The order and the customer come from the database, never from the
       // request, so a request cannot pair a slip with someone else's order.
-      $sql = "SELECT O.order_id, O.user_id
+      $sql = "SELECT O.order_id, O.user_id, O.booking_date, S.time_stamp
               FROM SLIP_OF_PAYMENT AS S
               INNER JOIN ORDERS AS O USING (order_id)
               WHERE S.slip_id = ?";
       $order = mysqli_fetch_assoc(db_query($db_con, $sql, 'i', $slip_id));
       if (!$order) {
+        return false;
+      }
+
+      // A slip has to be sent before the visit date. auto_update_order_stutus()
+      // fails the order of a late slip the next time a page is loaded, but a
+      // request can arrive before that, so the same rule is applied here.
+      // Otherwise a late slip could get a ticket and a sale just before its
+      // order is failed. Both values are dates written as YYYY-MM-DD, which
+      // compare correctly as text.
+      if ($order['time_stamp'] >= $order['booking_date']) {
         return false;
       }
 
