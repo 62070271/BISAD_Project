@@ -1,6 +1,6 @@
 <?php
     require_once('auth.php');
-    include('dbserver.php');
+    require_once('dbserver.php');
 
     // REGISTER
     
@@ -37,17 +37,8 @@
 
     function emailExit($db_con, $email) {
       $sql = "SELECT * FROM USER WHERE email = ?;";
-      $prePair = mysqli_stmt_init($db_con);
 
-      if(!mysqli_stmt_prepare($prePair, $sql)) {
-        header("Location: reg_front.php?error=stmt_prepare_failed");
-        exit();
-      }
-
-      mysqli_stmt_bind_param($prePair, "s", $email);
-      mysqli_stmt_execute($prePair);
-
-      $resultData = mysqli_stmt_get_result($prePair);
+      $resultData = db_query($db_con, $sql, 's', $email);
       if($row = mysqli_fetch_assoc($resultData)) {
         return $row;
       }
@@ -55,17 +46,27 @@
         $result = false;
         return $result;
       }
+    }
 
-      mysqli_stmt_close($prePair);
+
+    // True when the order belongs to the logged-in customer.
+    // Call this before acting on an order id that came from the browser,
+    // because anyone can change the id in a request.
+    function customer_owns_order($db_con, $order_id) {
+      $sql = "SELECT order_id FROM ORDERS
+              WHERE order_id = ?
+              AND user_id IN (SELECT user_id FROM USER WHERE email = ?)";
+      $result = db_query($db_con, $sql, 'is', $order_id, $_SESSION['email']);
+      return mysqli_num_rows($result) > 0;
     }
 
 
     function createUser($db_con, $f_name, $l_name, $Tel, $email, $password, $gender, $yob, $type, $user_imgdf) {
 
       $sql = "INSERT INTO USER (first_name, last_name, Tel, email, user_password, gender, year_of_birth, user_type, user_image) 
-              VALUES ('$f_name', '$l_name', '$Tel', '$email', '$password', '$gender', '$yob', '$type', '$user_imgdf');";
+              VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);";
 
-      $result = mysqli_query($db_con, $sql) or die ("Error in query: $sql " . mysqli_error($db_con));
+      $result = db_query($db_con, $sql, 'sssssssss', $f_name, $l_name, $Tel, $email, $password, $gender, $yob, $type, $user_imgdf);
 
       if($result) {
 
@@ -100,11 +101,11 @@
               USING (order_id)
               INNER JOIN CONFIRM_SLIP AS C
               USING (slip_id)
-              WHERE S.slip_id = '$slip_id'
-              AND O.order_id = '$order_id';
+              WHERE S.slip_id = ?
+              AND O.order_id = ?;
               ";
 
-        $result = mysqli_query($db_con, $sql) or die ("Error in query: $sql " . mysqli_error($db_con));
+        $result = db_query($db_con, $sql, 'ii', $slip_id, $order_id);
         $check_row = mysqli_num_rows($result);
 
         if($check_row > 0)
@@ -133,9 +134,9 @@
         $txt = $confirm_id . $user_fname . $user_lname . $booking . $quntity;
         QRcode::png($txt, $file);
 
-        $sql2 = "INSERT INTO QR_CODE (confirm_id, qrcode_status, qr_code, user_id) VALUES ('$confirm_id_use', '1', '$file_name', '$user_id');";
+        $sql2 = "INSERT INTO QR_CODE (confirm_id, qrcode_status, qr_code, user_id) VALUES (?, '1', ?, ?);";
 
-        $result2 = mysqli_query($db_con, $sql2) or die ("Error in query: $sql2" . mysqli_error($db_con));
+        $result2 = db_query($db_con, $sql2, 'isi', $confirm_id_use, $file_name, $user_id);
 
         if($result2){return true;}
         
@@ -148,9 +149,9 @@
     {
       $sql = "UPDATE ORDERS 
               SET status='Complete' 
-              WHERE order_id='$order_id';
+              WHERE order_id=?;
               ";
-      $result = mysqli_query($db_con, $sql) or die ("Error in query: $sql " . mysqli_error($db_con));
+      $result = db_query($db_con, $sql, 'i', $order_id);
       if($result){return true;}
       else{return false;}
       mysqli_close($db_con);
@@ -168,7 +169,7 @@
       ORDER BY confirm_id DESC 
       LIMIT 1;
       ";
-      $result1 = mysqli_query($db_con, $sql) or die("Error in query: $sql " . mysqli_error($db_con));
+      $result1 = db_query($db_con, $sql);
       $check_row = mysqli_num_rows($result1);
 
       if ($check_row > 0) 
@@ -188,10 +189,10 @@
       INNER JOIN ORDER_TICKET AS OT
       USING (order_id)
       GROUP BY CS.confirm_id, OT.ticket_id
-      HAVING CS.confirm_id = '$confirm_id'
+      HAVING CS.confirm_id = ?
       ";
 
-      $result2 = mysqli_query($db_con, $sql) or die("Error in query: $sql " . mysqli_error($db_con));
+      $result2 = db_query($db_con, $sql, 'i', $confirm_id);
       $check_row = mysqli_num_rows($result2);
 
       $quantity_th_kid = 0;
@@ -218,8 +219,8 @@
 
 
       $insert = "INSERT INTO SUMMARY_ACCOUNT (confirm_id, income, date_booking, count_of_sale_ticket, count_thai_kid_ticket, count_thai_adult_ticket, count_foreigner_kid_ticket, count_foreigner_adult_ticket)
-                  VALUES ('$confirm_id', '$income', '$booking_date', '$t_quantity', ' $quantity_th_kid', '$quantity_th_ad', '$quantity_fk_kid', '$quantity_fk_ad');";
-      $result3 = mysqli_query($db_con, $insert) or die("Error in query: $insert " . mysqli_error($db_con));
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?);";
+      $result3 = db_query($db_con, $insert, 'idsiiiii', $confirm_id, $income, $booking_date, $t_quantity, $quantity_th_kid, $quantity_th_ad, $quantity_fk_kid, $quantity_fk_ad);
 
       if($result1 && $result2 && $result3) 
       {
@@ -246,9 +247,9 @@
               LEFT JOIN SLIP_OF_PAYMENT AS SP
               USING (order_id)
               SET O.status = 'Fail'
-              WHERE SP.time_stamp >= O.booking_date OR (SP.slip_id IS NULL AND O.booking_date <= '$current_date');
+              WHERE SP.time_stamp >= O.booking_date OR (SP.slip_id IS NULL AND O.booking_date <= ?);
               ";
-      mysqli_query($db_con, $sql) or die("Error in query: $sql " . mysqli_error($db_con));
+      db_query($db_con, $sql, 's', $current_date);
     }
 
 
@@ -268,9 +269,9 @@
               INNER JOIN ORDERS AS O
               USING (order_id)
               SET Q.qrcode_status = '2'
-              WHERE O.booking_date < '$current_date'
-              AND Q.qrcode_status = '1'  
+              WHERE O.booking_date < ?
+              AND Q.qrcode_status = '1'
       ;";
-      mysqli_query($db_con, $sql) or die("Error in query: $sql " . mysqli_error($db_con));
+      db_query($db_con, $sql, 's', $current_date);
     }
 ?>

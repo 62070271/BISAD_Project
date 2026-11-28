@@ -1,6 +1,6 @@
 <?php
   require_once('auth.php');
-  include('dbserver.php');
+  require_once('dbserver.php');
   require_once('function.php');
     
 

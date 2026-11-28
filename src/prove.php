@@ -20,7 +20,7 @@ require_role('Financial');
     <link rel="stylesheet" href="main_css.css">
     <?php
 
-    include('dbserver.php');
+    require_once('dbserver.php');
     require_once('function.php');
 
     // UPDATE ORDER STATUS BY DATE
@@ -39,7 +39,7 @@ require_role('Financial');
             AND O.status <> 'Fail';
             ";
 
-    $result = mysqli_query($db_con, $sql) or die("Error in query: $sql " . mysqli_error($db_con));
+    $result = db_query($db_con, $sql);
     $check_row = mysqli_num_rows($result);
 
 
@@ -174,7 +174,7 @@ require_role('Financial');
                                 echo "<p value='" . $row['slip_id'] . "'></p>";
                                 echo "<th name='" . $row['order_id'] . "' value ='" . $row['order_id'] . "' scope='row' style='padding-top:150px;'>" . $row['order_id'] . "</th>";
                                 echo "<th style='padding-top:150px;' scope='row'>" . $row['user_id'] . "</th>";
-                                echo "<td style='padding-top:150px;'>" . $row['total_price_and_vat'] . "</td>";
+                                echo "<td style='padding-top:150px;'>" . number_format($row['total_price_and_vat'], 2, '.', '') . "</td>";
                                 echo "<td style='padding-top:150px;'>" . $row['booking_date'] . "</td>";
                                 echo "<td style='padding-top:150px;'>" . $row['time_stamp'] . "</td>";
                                 echo "<td>" . "<img class='zoom' src='images/" . $row['picture'] . "' width='200px' height='300px' alt='' class='slip'>" . "</td>";
@@ -224,11 +224,11 @@ require_role('Financial');
                 $user_id = $_GET['userID'];
 
 
-                $sql1 = "UPDATE SLIP_OF_PAYMENT SET is_check='1' WHERE slip_id='$slip_id'";
-                $res1 = mysqli_query($db_con, $sql1) or die("Error in query: $sql1 " . mysqli_error($db_con));
+                $sql1 = "UPDATE SLIP_OF_PAYMENT SET is_check='1' WHERE slip_id=?";
+                $res1 = db_query($db_con, $sql1, "i", $slip_id);
 
-                $sql = "INSERT INTO CONFIRM_SLIP (slip_id) VALUES ('$slip_id')";
-                $res = mysqli_query($db_con, $sql) or die("Error in query: $sql " . mysqli_error($db_con));
+                $sql = "INSERT INTO CONFIRM_SLIP (slip_id) VALUES (?)";
+                $res = db_query($db_con, $sql, "i", $slip_id);
 
 
                 if ($res && createQRcode($slip_id, $order_id, $user_id, $db_con) && updateOrderStatus($order_id, $db_con) && addToSummary($db_con)) {
@@ -238,11 +238,11 @@ require_role('Financial');
                 $slip_id = $_GET['slipID'];
                 $order_id = $_GET['orderID'];
 
-                $sql1 = "UPDATE SLIP_OF_PAYMENT SET is_check='1' WHERE slip_id='$slip_id'";
-                $result = mysqli_query($db_con, $sql1) or die("Error in query: $sql1 " . mysqli_error($db_con));
+                $sql1 = "UPDATE SLIP_OF_PAYMENT SET is_check='1' WHERE slip_id=?";
+                $result = db_query($db_con, $sql1, "i", $slip_id);
 
-                $sql2 = "UPDATE ORDERS SET status='Fail' WHERE order_id='$order_id';";
-                $result2 = mysqli_query($db_con, $sql2) or die("Error in query: $sql2 " . mysqli_error($db_con));
+                $sql2 = "UPDATE ORDERS SET status='Fail' WHERE order_id=?;";
+                $result2 = db_query($db_con, $sql2, "i", $order_id);
 
                 if ($result && $result2) {
                     header("Location: prove.php?DenySuccess.");

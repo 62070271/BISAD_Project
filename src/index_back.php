@@ -6,7 +6,7 @@ if (!is_logged_in()) {
     redirect_to("logIn_front.php?error=Please login before booking the ticket!");
 }
 require_role('Customer');
-include('dbserver.php');
+require_once('dbserver.php');
 require_once('function.php');
 
 
@@ -66,8 +66,8 @@ if (isset($_POST['payment'])) {
         $v_id_t4 = $_SESSION['ticket_adult_2'];
         if (isset($_SESSION['email'])) {
             $email = $_SESSION['email'];
-            $sql = "SELECT * FROM USER WHERE email = '$email';";
-            $result = mysqli_query($db_con, $sql);
+            $sql = "SELECT * FROM USER WHERE email = ?;";
+            $result = db_query($db_con, $sql, "s", $email);
             if (mysqli_num_rows($result) == 1) {
                 while ($row = mysqli_fetch_assoc($result)) {
                     // echo "<script>alert('" . $row['first_name'] . "')</script>";
@@ -77,11 +77,11 @@ if (isset($_POST['payment'])) {
         }
         // ORDERS
         $sql = "INSERT INTO ORDERS (booking_date, total_price, status, total_quantity, total_price_and_vat, user_id) 
-         VALUES ('$v_booking_date', '$v_total_price', '$v_status', '$v_total_quantity', '$v_total_price_and_vat', '$v_user_id')";
-        $result = mysqli_query($db_con, $sql) or die("Error in query: $sql " . mysqli_error($db_con));
+         VALUES (?, ?, ?, ?, ?, ?)";
+        $result = db_query($db_con, $sql, "sdsidi", $v_booking_date, $v_total_price, $v_status, $v_total_quantity, $v_total_price_and_vat, $v_user_id);
 
         $sql = "SELECT order_id FROM ORDERS ORDER BY order_id DESC LIMIT 1";
-        $result = mysqli_query($db_con, $sql);
+        $result = db_query($db_con, $sql);
         if (mysqli_num_rows($result) == 1) {
             while ($row = mysqli_fetch_assoc($result)) {
                 $v_order_id = $row['order_id'];
@@ -92,26 +92,26 @@ if (isset($_POST['payment'])) {
         if (isset($_SESSION['$num_type_1'])) {
             $v_q_type1 =  $_SESSION['$num_type_1'];
             $sql = "INSERT INTO ORDER_TICKET (order_id, ticket_id, quantity) 
-         VALUES ('$v_order_id', '$v_id_t1', '$v_q_type1')";
-            $result = mysqli_query($db_con, $sql) or die("Error in query: $sql " . mysqli_error($db_con));
+         VALUES (?, ?, ?)";
+            $result = db_query($db_con, $sql, "iii", $v_order_id, $v_id_t1, $v_q_type1);
         }
         if (isset($_SESSION['$num_type_2'])) {
             $v_q_type2 =  $_SESSION['$num_type_2'];
             $sql = "INSERT INTO ORDER_TICKET (order_id, ticket_id, quantity) 
-         VALUES ('$v_order_id', '$v_id_t2', '$v_q_type2')";
-            $result = mysqli_query($db_con, $sql) or die("Error in query: $sql " . mysqli_error($db_con));
+         VALUES (?, ?, ?)";
+            $result = db_query($db_con, $sql, "iii", $v_order_id, $v_id_t2, $v_q_type2);
         }
         if (isset($_SESSION['$num_type_3'])) {
             $v_q_type3 =  $_SESSION['$num_type_3'];
             $sql = "INSERT INTO ORDER_TICKET (order_id, ticket_id, quantity) 
-         VALUES ('$v_order_id', '$v_id_t3', '$v_q_type3')";
-            $result = mysqli_query($db_con, $sql) or die("Error in query: $sql " . mysqli_error($db_con));
+         VALUES (?, ?, ?)";
+            $result = db_query($db_con, $sql, "iii", $v_order_id, $v_id_t3, $v_q_type3);
         }
         if (isset($_SESSION['$num_type_4'])) {
             $v_q_type4 =  $_SESSION['$num_type_4'];
             $sql = "INSERT INTO ORDER_TICKET (order_id, ticket_id, quantity) 
-         VALUES ('$v_order_id', '$v_id_t4', '$v_q_type4')";
-            $result = mysqli_query($db_con, $sql) or die("Error in query: $sql " . mysqli_error($db_con));
+         VALUES (?, ?, ?)";
+            $result = db_query($db_con, $sql, "iii", $v_order_id, $v_id_t4, $v_q_type4);
         }
         $_SESSION['order_id'] = $v_order_id;
         // header("Location: up_payment.php?ok=bro");
@@ -137,9 +137,9 @@ if (isset($_POST['pick_date'])) {
             header("Location: index.php?error=Please pick date before booking the ticket!");
             exit();
         }
-        $date = mysqli_real_escape_string($db_con, $_POST['date']);
-        $sql_d = "SELECT * FROM ORDERS WHERE booking_date = '$date'";
-        $result_d = mysqli_query($db_con, $sql_d);
+        $date = $_POST['date'];
+        $sql_d = "SELECT * FROM ORDERS WHERE booking_date = ?";
+        $result_d = db_query($db_con, $sql_d, "s", $date);
         $_SESSION['$date'] = $date_c;
         $_SESSION['number_booking'] = strval(mysqli_num_rows($result_d));
         header("Location: index.php?status_date=Selected days ago");

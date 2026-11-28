@@ -1,7 +1,7 @@
 <?php
 require_once('auth.php');
 require_role('Customer');
-include('dbserver.php');
+require_once('dbserver.php');
 
 /* back*/
 if (isset($_POST['upload_payment'])) {

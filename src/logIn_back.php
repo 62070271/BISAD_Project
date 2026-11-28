@@ -1,9 +1,9 @@
 <?php
     require_once('auth.php');
-    include('dbserver.php');
+    require_once('dbserver.php');
     if(isset($_POST['submit'])) {
-        $email = mysqli_real_escape_string($db_con, $_POST['email']) ;
-        $pass = mysqli_real_escape_string($db_con, $_POST['password']);
+        $email = $_POST['email'] ;
+        $pass = $_POST['password'];
 
         require_once('function.php');
 
@@ -14,8 +14,8 @@
 
         // userLogin($db_con, $email, $pass);
 
-        $sql = "SELECT * FROM USER WHERE email = '$email' AND user_password = '$pass'";
-        $result = mysqli_query($db_con, $sql);
+        $sql = "SELECT * FROM USER WHERE email = ? AND user_password = ?";
+        $result = db_query($db_con, $sql, "ss", $email, $pass);
 
         if (mysqli_num_rows($result) == 1) {
 

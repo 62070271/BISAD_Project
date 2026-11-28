@@ -1,7 +1,7 @@
 <?php
 require_once('auth.php');
 require_role('Customer');
-include('dbserver.php');
+require_once('dbserver.php');
 require_once('function.php');
 ob_start();
 ?>
@@ -43,10 +43,10 @@ ob_start();
 <body>
     <?php
     $email = $_SESSION['email'];
-    $sql = "SELECT * FROM USER WHERE email = '$email';";
+    $sql = "SELECT * FROM USER WHERE email = ?;";
 
 
-    $result = mysqli_query($db_con, $sql);
+    $result = db_query($db_con, $sql, 's', $email);
     $check_row = mysqli_num_rows($result);
 
     if ($check_row > 0) {
@@ -288,14 +288,14 @@ ob_start();
         // SQL UPDATE VALUES
         $sql = "UPDATE USER 
                     SET
-                        first_name = '$n_fname',
-                        last_name = '$n_lname',
-                        Tel = '$n_tel',
-                        user_password = '$n_pass',
-                        user_image = '$user_image'
-                    WHERE email = '$email';";
+                        first_name = ?,
+                        last_name = ?,
+                        Tel = ?,
+                        user_password = ?,
+                        user_image = ?
+                    WHERE email = ?;";
 
-        $result = mysqli_query($db_con, $sql);
+        $result = db_query($db_con, $sql, 'ssssss', $n_fname, $n_lname, $n_tel, $n_pass, $user_image, $email);
         header("Location: Editprofile.php?error=none");
         // Check Result
         if ($result) {

@@ -288,9 +288,9 @@ if (isset($_GET['msg'])) {
                         <div class="card-body ">
                             <h2 class='rammeto' style="color:#395902; text-align: center;">Select Ticket</h2>
                             <?php
-                            include('dbserver.php');
+                            require_once('dbserver.php');
                             $sql = "SELECT * FROM TICKET WHERE ticket_id = 1";
-                            $result = mysqli_query($db_con, $sql);
+                            $result = db_query($db_con, $sql);
                             $check_row = mysqli_num_rows($result);
                             while ($row = mysqli_fetch_assoc($result)) {
                                 // echo "<script>alert('" . $row['first_name'] . "')</script>";
@@ -299,7 +299,7 @@ if (isset($_GET['msg'])) {
                                 $_SESSION['ticket_kid_1'] = $row['ticket_id'];
                             }
                             $sql = "SELECT * FROM TICKET WHERE ticket_id = 2";
-                            $result = mysqli_query($db_con, $sql);
+                            $result = db_query($db_con, $sql);
                             $check_row = mysqli_num_rows($result);
                             while ($row = mysqli_fetch_assoc($result)) {
                                 // echo "<script>alert('" . $row['first_name'] . "')</script>";
@@ -308,7 +308,7 @@ if (isset($_GET['msg'])) {
                                 $_SESSION['ticket_adult_1'] = $row['ticket_id'];
                             }
                             $sql = "SELECT * FROM TICKET WHERE ticket_id = 5";
-                            $result = mysqli_query($db_con, $sql);
+                            $result = db_query($db_con, $sql);
                             $check_row = mysqli_num_rows($result);
                             while ($row = mysqli_fetch_assoc($result)) {
                                 // echo "<script>alert('" . $row['first_name'] . "')</script>";
@@ -317,7 +317,7 @@ if (isset($_GET['msg'])) {
                                 $_SESSION['ticket_kid_2'] = $row['ticket_id'];
                             }
                             $sql = "SELECT * FROM TICKET WHERE ticket_id = 6";
-                            $result = mysqli_query($db_con, $sql);
+                            $result = db_query($db_con, $sql);
                             $check_row = mysqli_num_rows($result);
                             while ($row = mysqli_fetch_assoc($result)) {
                                 // echo "<script>alert('" . $row['first_name'] . "')</script>";
