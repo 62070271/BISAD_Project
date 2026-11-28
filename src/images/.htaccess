@@ -1,0 +1,9 @@
+# This folder holds files uploaded by users. Never let the web server run
+# anything in it as a script, even if a script file somehow ends up here.
+# (The IfModule test keeps servers older than Apache 2.4 from failing on
+# the "Require" line; on those this file has no effect.)
+<IfModule mod_authz_core.c>
+    <FilesMatch "\.(?i:php\d*|phtml|phar|pht)$">
+        Require all denied
+    </FilesMatch>
+</IfModule>

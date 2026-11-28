@@ -14,28 +14,19 @@ require_once('function.php');
         header("Location:uploadslip_front.php");
     }
     if (isset($_POST['submit'])){
-        $upload = isset($_FILES['pic']['name']) ? $_FILES['pic']['name'] : '';
         $soderid = isset($_SESSION['order_id']) ? $_SESSION['order_id'] : null;
         // Check again here: the slip is attached to the order id kept in the
         // session, and it must still be this customer's order.
         if (!customer_owns_order($db_con, $soderid)) {
             redirect_to("Profile&QR_Code.php");
         }
-        if($upload != "")
+        // save_uploaded_image() checks that the file really is a picture and
+        // chooses the file name. It returns false for anything else.
+        $newName = save_uploaded_image(isset($_FILES['pic']) ? $_FILES['pic'] : null, "images/");
+        if($newName !== false)
         {
-            $path = "images/";
-
-            $type = strrchr($_FILES['pic']['name'], '.');
-
             date_default_timezone_set('Asia/Bangkok');
             $date = date("Ymd");
-
-            $numrand = (mt_rand());
-            $newName =  $date . $numrand . $type;
-            $pathCopy = $path . $newName;
-            $pathLink = 'images/' . $newName;
-
-            move_uploaded_file($_FILES['pic']['tmp_name'], $pathCopy);
 
             $sql = "INSERT INTO SLIP_OF_PAYMENT (picture, time_stamp, order_id)
                     VALUES (?, ?, ?)";
@@ -50,6 +41,10 @@ require_once('function.php');
             {
                 header("Location: Profile&QR_Code.php?msg=yourSlipHasBeenUpLoad");
             }
+        }
+        else
+        {
+            redirect_to("uploadslip_front.php?error=invalidFile");
         }
     }
 
