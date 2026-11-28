@@ -66,7 +66,12 @@
       $sql = "INSERT INTO USER (first_name, last_name, Tel, email, user_password, gender, year_of_birth, user_type, user_image) 
               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);";
 
-      $result = db_query($db_con, $sql, 'sssssssss', $f_name, $l_name, $Tel, $email, $password, $gender, $yob, $type, $user_imgdf);
+      // Store a one-way hash of the password, never the password itself.
+      // password_hash() mixes in a random salt, so two users with the same
+      // password still get different hashes.
+      $password_hash = password_hash($password, PASSWORD_DEFAULT);
+
+      $result = db_query($db_con, $sql, 'sssssssss', $f_name, $l_name, $Tel, $email, $password_hash, $gender, $yob, $type, $user_imgdf);
 
       if($result) {
 

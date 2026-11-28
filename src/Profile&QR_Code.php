@@ -36,7 +36,6 @@ if ($check_row > 0) {
         $lname = $row['last_name'];
         $tel = $row['Tel'];
         $mail = $row['email'];
-        $pass = $row['user_password'];
         $gender = $row['gender'];
         $year = $row['year_of_birth'];
         $type = $row['user_type'];

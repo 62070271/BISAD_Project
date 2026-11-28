@@ -276,8 +276,10 @@ ob_start();
         }
 
         if ($_POST['pass1']  != "") {
-            $n_pass = $_POST['pass1'];
+            // A new password was typed: store its hash, as sign-up does.
+            $n_pass = password_hash($_POST['pass1'], PASSWORD_DEFAULT);
         } else {
+            // No new password: keep the hash that is already stored.
             $n_pass =  $pass;
         }
 
