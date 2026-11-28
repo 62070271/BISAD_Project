@@ -125,7 +125,7 @@ require_role('Financial');
             <!-- dropdown -->
             <div class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle text-dark rounded-pill" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="background-color: #FBB03B;">
-                    <img src='user_images/<?php echo $_SESSION["user_image"] ?>' alt='' width='25' height='25' class='d-inline-block align-text-top rounded-circle'>&nbsp<?php echo $_SESSION['user_name'] . ' '; ?>
+                    <img src='user_images/<?php echo h($_SESSION["user_image"]) ?>' alt='' width='25' height='25' class='d-inline-block align-text-top rounded-circle'>&nbsp<?php echo h($_SESSION['user_name']) . ' '; ?>
                 </a>
                 <ul class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="navbarDropdown">
                     <li><a class="dropdown-item" href="index.php?logout=1">Log out</a></li>
@@ -171,15 +171,15 @@ require_role('Financial');
 
                                 echo "<tr>";
 
-                                echo "<p value='" . $row['slip_id'] . "'></p>";
-                                echo "<th name='" . $row['order_id'] . "' value ='" . $row['order_id'] . "' scope='row' style='padding-top:150px;'>" . $row['order_id'] . "</th>";
-                                echo "<th style='padding-top:150px;' scope='row'>" . $row['user_id'] . "</th>";
-                                echo "<td style='padding-top:150px;'>" . number_format($row['total_price_and_vat'], 2, '.', '') . "</td>";
-                                echo "<td style='padding-top:150px;'>" . $row['booking_date'] . "</td>";
-                                echo "<td style='padding-top:150px;'>" . $row['time_stamp'] . "</td>";
-                                echo "<td>" . "<img class='zoom' src='images/" . $row['picture'] . "' width='200px' height='300px' alt='' class='slip'>" . "</td>";
-                                echo "<td style='padding-top:150px;'>" . "<a href='' id='x" . $row['slip_id'] . "' class='header btn btn-success btn-lg' onclick='return x(" .  $row['slip_id'] . "," . $row['order_id'] . "," .  $row['user_id']  . ")'>Confirm</a>" . "</td>";
-                                echo "<td style='padding-top:150px;'>" . "<a href='' id='y" . $row['slip_id'] . "' class='header btn btn-danger btn-lg' onclick='return y(" .  $row['slip_id'] . "," . $row['order_id'] . "," .  $row['user_id']  . ")'>Cancel</a>" . "</td>";
+                                echo "<p value='" . h($row['slip_id']) . "'></p>";
+                                echo "<th name='" . h($row['order_id']) . "' value ='" . h($row['order_id']) . "' scope='row' style='padding-top:150px;'>" . h($row['order_id']) . "</th>";
+                                echo "<th style='padding-top:150px;' scope='row'>" . h($row['user_id']) . "</th>";
+                                echo "<td style='padding-top:150px;'>" . h(number_format($row['total_price_and_vat'], 2, '.', '')) . "</td>";
+                                echo "<td style='padding-top:150px;'>" . h($row['booking_date']) . "</td>";
+                                echo "<td style='padding-top:150px;'>" . h($row['time_stamp']) . "</td>";
+                                echo "<td>" . "<img class='zoom' src='images/" . h($row['picture']) . "' width='200px' height='300px' alt='' class='slip'>" . "</td>";
+                                echo "<td style='padding-top:150px;'>" . "<a href='' id='x" . h($row['slip_id']) . "' class='header btn btn-success btn-lg' onclick='return x(" .  h(json_encode($row['slip_id'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) . "," . h(json_encode($row['order_id'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) . "," .  h(json_encode($row['user_id'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT))  . ")'>Confirm</a>" . "</td>";
+                                echo "<td style='padding-top:150px;'>" . "<a href='' id='y" . h($row['slip_id']) . "' class='header btn btn-danger btn-lg' onclick='return y(" .  h(json_encode($row['slip_id'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) . "," . h(json_encode($row['order_id'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) . "," .  h(json_encode($row['user_id'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT))  . ")'>Cancel</a>" . "</td>";
 
                                 echo "</tr>";
                             }

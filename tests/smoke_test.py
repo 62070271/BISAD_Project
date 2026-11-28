@@ -40,6 +40,7 @@ UPLOAD_FOLDERS = ("images", "user_images", "qrcodes")
 # PHP prints "<b>Warning</b>: message in file on line N", or the same without
 # the tags when html_errors is off.
 PHP_MESSAGE = re.compile(r"(?:<b>)?(Warning|Notice|Fatal error|Deprecated|Parse error)(?:</b>)?:\s+(.{1,300}?) in \S+ on line", re.S)
+PHP_SOURCE = re.compile(r"<\?php|\$_(SESSION|GET|POST|FILES)\[|function \w+\(\$\w+")
 PHP_SCRIPT = b'<?php echo "EXECUTED ON SERVER: " . (6*7); ?>'
 BANGKOK = datetime.timezone(datetime.timedelta(hours=7))   # the app uses Bangkok time
 
@@ -167,6 +168,10 @@ class Browser:
             php_messages.append((page, f"{kind}: {page_text(message)[:200]}"))
         if status >= 500 or "Uncaught" in text or "Sorry, something went wrong" in text:
             php_messages.append((page, f"page failed with status {status}: " + page_text(text)[-300:]))
+        # PHP code must run on the server, never be sent as text. This happens
+        # when a "?>" ends a PHP block early, for example inside a // comment.
+        if PHP_SOURCE.search(text):
+            php_messages.append((page, "PHP source code was sent to the browser"))
         return status, response_headers.get("Location", ""), text
 
     def get(self, path):
@@ -472,6 +477,74 @@ def test_edit_profile(customer, picture):
     check("saving the profile with no new picture keeps the old one", sql("SELECT user_image FROM USER WHERE user_id=1") == image, f"{status} {location}")
 
 
+def test_escaping(finance, picture, tomorrow):
+    print("-- text typed by a user is shown as text, never as HTML")
+    # A first name that is an HTML tag, and a last name that tries to close an
+    # attribute and start a script. Printed without escaping, both would run.
+    tag = "<img src=x onerror=alert(1)>"
+    breakout = '"><script>alert(2)</script>'
+    tag_as_text = "&lt;img src=x onerror=alert(1)&gt;"
+    breakout_as_text = "&quot;&gt;&lt;script&gt;alert(2)&lt;/script&gt;"
+
+    visitor = Browser("visitor with HTML in their name")
+    status, location, _ = visitor.post("reg_back.php", {
+        "f_name": tag, "l_name": breakout, "Tel": "0822222222", "email": "html@example.com",
+        "password": "pw123456", "pwdRepeat": "pw123456", "yfb": "1999", "gender": "Male", "submit": ""})
+    check("a name containing HTML can still sign up", status == 302 and goes_to(location, "index.php"), f"{status} {location}")
+    check("the name is stored exactly as typed", sql("SELECT first_name, last_name FROM USER WHERE email='html@example.com'") == [[tag, breakout]])
+    for page in ["index.php", "Profile&QR_Code.php", "Editprofile.php", "up_payment.php", "uploadslip_front.php"]:
+        status, _, body = visitor.get(page)
+        check(f"{page} shows the name as text",
+              status == 200 and tag not in body and breakout not in body and tag_as_text in body and breakout_as_text in body,
+              f"status {status}, raw tag: {tag in body}, raw script: {breakout in body}, escaped: {tag_as_text in body}")
+
+    # A value taken from the address bar and printed back into the page.
+    script = "<script>alert(3)</script>"
+    script_as_text = "&lt;script&gt;alert(3)&lt;/script&gt;"
+    quoted = urllib.parse.quote(script)
+    status, _, body = finance.get(f"Summary_front.php?year=2000&month={quoted}&date={quoted}")
+    check("the summary page shows a script in its date filter as text", status == 200 and script not in body and script_as_text in body)
+
+    # A value with a byte that is not valid UTF-8 (%E9 on its own). The valid
+    # part must still be shown, not an empty string.
+    status, _, body = finance.get("Summary_front.php?year=2000&month=Jan%E9&date=01")
+    check("the summary page keeps the readable part of a value with a broken character",
+          status == 200 and re.search(r"<option selected[^>]*>\s*Jan�\s*</option>", body) is not None)
+
+    # A value that is posted, kept in the session and printed on a later page.
+    visitor.post("index_back.php", {"date": script, "pick_date": ""})
+    status, _, body = visitor.get("index.php?status_date=1")
+    check("the home page shows a script posted as the visit date as text", status == 200 and script not in body and script_as_text in body)
+
+    # Staff pages print the staff member's own name, and the slip list prints
+    # each slip's file name. Put hostile text straight into the database to
+    # check that those pages escape what they read from it.
+    visitor.book(tomorrow, kids=1)
+    visitor.post("up_payment_back.php", {"upload_payment": ""})
+    visitor.post("uploadslip_back.php", {"submit": "Upload"}, files=upload("slip.png", picture))
+    sql("UPDATE SLIP_OF_PAYMENT SET picture='s''><i id=x>.png' ORDER BY slip_id DESC LIMIT 1")
+    sql(f"UPDATE USER SET first_name='{tag}' WHERE user_type IN ('Financial', 'Reception')")
+
+    staff = Browser("finance with HTML in their name")
+    staff.login("financial@example.com", "demo1234")
+    status, _, body = staff.get("prove.php")
+    check("the slip page shows the staff name and a hostile file name as text",
+          status == 200 and tag not in body and tag_as_text in body
+          and "s'><i id=x>" not in body and "s&#039;&gt;&lt;i id=x&gt;.png" in body)
+    status, _, body = staff.get("Summary_front.php")
+    check("the summary page shows the staff name as text", status == 200 and tag not in body and tag_as_text in body)
+
+    staff = Browser("reception with HTML in their name")
+    staff.login("reception@example.com", "demo1234")
+    status, _, body = staff.get("scanner.php")
+    check("the scanner page shows the staff name as text", status == 200 and tag not in body and tag_as_text in body)
+    # The scanner's JavaScript runs in the browser, so this can only look at
+    # its source: text read from a QR code must not be written with innerHTML.
+    scanned_lines = [line for line in body.splitlines() if "spldata[" in line]
+    check("the scanner page's script never writes scanned text with innerHTML",
+          len(scanned_lines) >= 5 and not any("innerHTML" in line for line in scanned_lines), scanned_lines)
+
+
 def test_logout(customer, finance):
     print("-- log out")
     status, location, _ = customer.get("index.php?logout=1")
@@ -524,6 +597,7 @@ def main():
     finance, confirm_id = test_finance(customer, order_id, slip, tomorrow, picture)
     test_reception(confirm_id, today, tomorrow)
     test_edit_profile(customer, picture)
+    test_escaping(finance, picture, tomorrow)
     test_logout(customer, finance)
 
     failed = [result for result in results if not result[0]]

@@ -66,7 +66,7 @@ require_role('Financial');
                 <!-- dropdown -->
                 <div class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle text-dark rounded-pill" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="background-color: #FBB03B;">
-                        <img src='user_images/<?php echo $_SESSION["user_image"] ?>' alt='' width='25' height='25' class='d-inline-block align-text-top rounded-circle'>&nbsp<?php echo $_SESSION['user_name'] . ' '; ?>
+                        <img src='user_images/<?php echo h($_SESSION["user_image"]) ?>' alt='' width='25' height='25' class='d-inline-block align-text-top rounded-circle'>&nbsp<?php echo h($_SESSION['user_name']) . ' '; ?>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="navbarDropdown">
                         <li><a class="dropdown-item" href="index.php?logout=1">Log out</a></li>
@@ -115,14 +115,14 @@ require_role('Financial');
 
                 <div class="col-sm-8">
                     <h1 class="rammeto ptyellow">Daily Account Summary</h1>
-                    <?php echo "<h5 class='rammeto'>Date: " . "<span class='text-success'>" . $booking_date . "</span></h5>"; ?>
+                    <?php echo "<h5 class='rammeto'>Date: " . "<span class='text-success'>" . h($booking_date) . "</span></h5>"; ?>
                 </div>
 
 
                 <div class="col-sm-1">
                     <p class="text-center rammeto">Year</p>
                     <div class="input-group mb-3">
-                        <input name="year" type="text" class="form-control" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-default" value="<?php echo $current_year ?>" disabled>
+                        <input name="year" type="text" class="form-control" aria-label="Sizing example input" aria-describedby="inputGroup-sizing-default" value="<?php echo h($current_year) ?>" disabled>
                     </div>
 
                 </div>
@@ -132,7 +132,7 @@ require_role('Financial');
                     <p class="text-center rammeto">Month</p>
                     <select class="form-select" aria-label="Default select example" name="month">
                         <option selected><?php if (isset($_GET['month'])) {
-                                                echo $_GET['month'];
+                                                echo h($_GET['month']);
                                             } else {
                                                 echo 'Select month';
                                             } ?></option>
@@ -156,7 +156,7 @@ require_role('Financial');
 
                     <select class="form-select" aria-label="Default select example" name="date">
                         <option selected><?php if (isset($_GET['date'])) {
-                                                echo $_GET['date'];
+                                                echo h($_GET['date']);
                                             } else {
                                                 echo 'Select Date';
                                             } ?></option>
@@ -207,14 +207,14 @@ require_role('Financial');
         <div class="row text-center">
             <div class="col-md-4">
                 <h6 class="rammeto ptlightgreen">Number of bookings per day</h6>
-                <h2 class="ptyellow"><?php echo $totalQuantity; ?></h2>
+                <h2 class="ptyellow"><?php echo h($totalQuantity); ?></h2>
             </div>
             <div class="col-md-4">
 
             </div>
             <div class="col-md-4">
                 <h6 class="rammeto ptlightgreen">booking income</h6>
-                <h2 class="ptyellow"><?php echo $totalPrice; ?></h2>
+                <h2 class="ptyellow"><?php echo h($totalPrice); ?></h2>
             </div>
         </div>
 
@@ -257,26 +257,26 @@ require_role('Financial');
                                             while ($row = mysqli_fetch_assoc($result)) {
                                                 echo "<tr>";
                                                 echo '<th scope="row" class="kanit">Thai Kid</th>';
-                                                echo '<td class="text-center">' . $row['t_thkid'] . '</td>';
-                                                echo '<td class="text-center">' . $row['t_thkid'] * 30 * 1.07 . '</td>';
+                                                echo '<td class="text-center">' . h($row['t_thkid']) . '</td>';
+                                                echo '<td class="text-center">' . h($row['t_thkid'] * 30 * 1.07) . '</td>';
                                                 echo "</tr>";
 
                                                 echo "<tr>";
                                                 echo '<th scope="row" class="kanit">Thai Adult</th>';
-                                                echo '<td class="text-center">' . $row['t_thad'] . '</td>';
-                                                echo '<td class="text-center">' . $row['t_thad'] * 150 * 1.07 . '</td>';
+                                                echo '<td class="text-center">' . h($row['t_thad']) . '</td>';
+                                                echo '<td class="text-center">' . h($row['t_thad'] * 150 * 1.07) . '</td>';
                                                 echo "</tr>";
 
                                                 echo "<tr>";
                                                 echo '<th scope="row" class="kanit">Foreigner Kid</th>';
-                                                echo '<td class="text-center">' . $row['t_frkid'] . '</td>';
-                                                echo '<td class="text-center">' . $row['t_frkid'] * 150 * 1.07 . '</td>';
+                                                echo '<td class="text-center">' . h($row['t_frkid']) . '</td>';
+                                                echo '<td class="text-center">' . h($row['t_frkid'] * 150 * 1.07) . '</td>';
                                                 echo "</tr>";
 
                                                 echo "<tr>";
                                                 echo '<th scope="row" class="kanit">Foreigner Adult</th>';
-                                                echo '<td class="text-center">' . $row['t_frad'] . '</td>';
-                                                echo '<td class="text-center">' . $row['t_frad'] * 250 * 1.07 . '</td>';
+                                                echo '<td class="text-center">' . h($row['t_frad']) . '</td>';
+                                                echo '<td class="text-center">' . h($row['t_frad'] * 250 * 1.07) . '</td>';
                                                 echo "</tr>";
                                             }
                                         } else {

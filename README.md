@@ -174,7 +174,6 @@ The test wipes the database and imports the demo data again before it starts, wh
 Most of the code in `src/` is as it was written in 2021, as a record of what we learned. The weaknesses below have not been fixed yet, and they make it unsuitable for a real system.
 
 - **Slips are approved and rejected through GET links**, with no protection against forged requests (CSRF). The order and customer numbers in those links are also trusted as sent.
-- **Data shown on the pages is not escaped**, which makes the pages open to XSS.
 - **The scanner page may no longer work.** It loads the Instascan library from rawgit.com, which has shut down, and the code always picks the device's second camera.
 - **Some links use a different letter case from the real file name** (`summary_front.php` for `Summary_front.php`, and `Summary_back.php` for `summary_back.php`). They work on Windows and macOS but give a "not found" error on Linux, including the Docker setup when it runs on a Linux computer, where the finance user cannot open the summary page.
 - **Ticket quantity and booking date limits are only checked in the browser**, and there is no limit on visitors per day.
@@ -191,6 +190,7 @@ The project as submitted for the course is at the tag `v1.0-coursework-2021`.
 - **Order ownership.** A customer can only cancel, or upload a slip for, their own orders. The order number sent by the browser is checked against the logged-in customer first.
 - **Password hashing.** Passwords are stored as one-way hashes made with PHP's `password_hash()` and checked with `password_verify()`, so the database no longer holds anyone's password. If you set the database up before this change, import `database/schema.sql` and `database/seed.sql` again: the password column is wider now, and accounts saved with a plain-text password can no longer log in.
 - **Upload checks.** Payment slips and profile pictures must be real JPEG, PNG, GIF or WebP pictures of up to 10 MB. The type is read from the file's contents, and the saved file gets a matching extension, so a script can no longer be uploaded and run. The two upload folders also refuse to serve PHP files.
+- **Output escaping (XSS).** Every value a page prints now goes through `h()` in `src/auth.php`, which turns the characters HTML treats specially into plain text. A name such as `<script>...` is shown as that text and no longer runs in the browser. The scanner page also puts scanned QR text into the page as text.
 
 ### Tooling
 
