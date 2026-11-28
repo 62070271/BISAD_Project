@@ -29,8 +29,11 @@ SET FOREIGN_KEY_CHECKS = 1;
 
 -- ----------------------------------------------------------------------------
 -- USER: every account (Customer buys tickets, Financial approves payment
--- slips, Reception scans QR codes at the gate). Login compares email and
--- user_password directly.
+-- slips, Reception scans QR codes at the gate).
+-- user_password holds a hash made by PHP's password_hash(), not the password
+-- itself. It is varchar(255) because a hash is 60 characters today and may get
+-- longer when PHP changes its default algorithm (the original column was
+-- varchar(50), which would cut a hash short).
 -- ----------------------------------------------------------------------------
 CREATE TABLE `USER` (
   `user_id` int(5) NOT NULL AUTO_INCREMENT,
@@ -38,7 +41,7 @@ CREATE TABLE `USER` (
   `last_name` varchar(255) NOT NULL,
   `Tel` varchar(10) NOT NULL,
   `email` varchar(255) NOT NULL,
-  `user_password` varchar(50) NOT NULL,
+  `user_password` varchar(255) NOT NULL,
   `gender` enum('Male','Female') NOT NULL,
   `year_of_birth` varchar(4) NOT NULL,
   `user_type` enum('Customer','Financial','Reception') NOT NULL,

@@ -123,7 +123,6 @@ The demo accounts, the bank account number and the QR image on the payment page 
 
 Most of the code in `src/` is as it was written in 2021, as a record of what we learned. The weaknesses below have not been fixed yet, and they make it unsuitable for a real system.
 
-- **Passwords are stored as plain text.** They are not hashed.
 - **Slips are approved and rejected through GET links**, with no protection against forged requests (CSRF). The order and customer numbers in those links are also trusted as sent.
 - **Uploaded file types are not checked on the server**, for both slips and profile pictures.
 - **Data shown on the pages is not escaped**, which makes the pages open to XSS.
@@ -141,6 +140,7 @@ The project as submitted for the course is at the tag `v1.0-coursework-2021`.
 - **Access control.** Every page now includes `src/auth.php` first and states which role may use it. Visitors who are not logged in can no longer open the slip review, summary and scanner pages or call the form handlers, and a user with the wrong role is sent to their own page. Redirects now stop the page from running any further, and the session id is renewed at log in and sign-up.
 - **SQL injection.** Every query now runs as a prepared statement through one helper, `db_query()` in `src/dbserver.php`, so values from the browser are never joined into SQL text. A failed query is written to the server log and no longer prints its SQL on the page.
 - **Order ownership.** A customer can only cancel, or upload a slip for, their own orders. The order number sent by the browser is checked against the logged-in customer first.
+- **Password hashing.** Passwords are stored as one-way hashes made with PHP's `password_hash()` and checked with `password_verify()`, so the database no longer holds anyone's password. If you set the database up before this change, import `database/schema.sql` and `database/seed.sql` again: the password column is wider now, and accounts saved with a plain-text password can no longer log in.
 
 ### Repository tidy-up
 
