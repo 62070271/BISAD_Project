@@ -505,6 +505,12 @@ def test_escaping(finance, picture, tomorrow):
     status, _, body = finance.get(f"Summary_front.php?year=2000&month={quoted}&date={quoted}")
     check("the summary page shows a script in its date filter as text", status == 200 and script not in body and script_as_text in body)
 
+    # A value with a byte that is not valid UTF-8 (%E9 on its own). The valid
+    # part must still be shown, not an empty string.
+    status, _, body = finance.get("Summary_front.php?year=2000&month=Jan%E9&date=01")
+    check("the summary page keeps the readable part of a value with a broken character",
+          status == 200 and re.search(r"<option selected[^>]*>\s*Jan�\s*</option>", body) is not None)
+
     # A value that is posted, kept in the session and printed on a later page.
     visitor.post("index_back.php", {"date": script, "pick_date": ""})
     status, _, body = visitor.get("index.php?status_date=1")
