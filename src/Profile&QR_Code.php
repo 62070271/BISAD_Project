@@ -13,13 +13,23 @@ auto_update_qr_status($db_con);
 // Set Status to Fail
 if (isset($_POST['cp'])) {
     $order_id_set_status = isset($_POST['order_id']) ? $_POST['order_id'] : null;
-    // The order id comes from the browser, so only cancel it when it is
-    // this customer's own order.
-    if (customer_owns_order($db_con, $order_id_set_status)) {
-        $set_status_fail = "UPDATE ORDERS SET status='Fail' WHERE order_id= ?";
-        $result2 = db_query($db_con, $set_status_fail, 'i', $order_id_set_status);
-    }
+    // The order id comes from the browser. claim_unpaid_order() only cancels
+    // it when it is this customer's own order and it has not been paid for:
+    // the page offers "Cancel" for unpaid orders only, but a request can be
+    // sent without the page.
+    claim_unpaid_order($db_con, $order_id_set_status, 'Fail');
     header("refresh: 0");
+}
+
+// Messages from the slip upload (uploadslip_back.php sends the browser here).
+// The text is kept in a variable and printed inside <body> further down.
+$upload_message = '';
+if (isset($_GET['msg'])) {
+    if ($_GET['msg'] === 'yourSlipHasBeenUpLoad') {
+        $upload_message = 'Your Slip Has Been Up Load. :)';
+    } elseif ($_GET['msg'] === 'orderNotUnpaid') {
+        $upload_message = 'That order is not waiting for payment, so the slip was not saved.';
+    }
 }
 // Use the session Email
 $email = $_SESSION['email'];
@@ -89,6 +99,12 @@ if ($check_row > 0) {
 </head>
 
 <body>
+    <?php
+    if ($upload_message !== '') {
+        // json_encode() writes the text as a correctly quoted JavaScript string.
+        echo "<script>alert(" . json_encode($upload_message, JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) . ")</script>";
+    }
+    ?>
     <!-- Nav Bar -->
     <nav class="navbar navbar-expand-lg navbar-dark sticky-top mb-5" style="background-color: #395902;">
         <div class="container">

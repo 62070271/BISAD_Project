@@ -96,3 +96,40 @@
             redirect_to(home_page_for(current_role()));
         }
     }
+
+    // ----------------------------------------------------------------------
+    // Protection against forged requests (CSRF)
+    //
+    // A browser sends this site's session cookie with every request to the
+    // site, including requests that a different site started. Without a
+    // check, a page on another site could make a logged-in finance user's
+    // browser approve a slip.
+    //
+    // The defence is a secret kept in the session. Every form prints it as a
+    // hidden field, and a POST that does not bring it back is refused.
+    // Another site cannot read the secret, so it cannot build the form.
+    // ----------------------------------------------------------------------
+
+    // This session's secret, created the first time it is needed.
+    function csrf_token() {
+        if (empty($_SESSION['csrf_token'])) {
+            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+        }
+        return $_SESSION['csrf_token'];
+    }
+
+    // The hidden form field that carries the secret. Print it inside a form.
+    function csrf_field() {
+        return "<input type='hidden' name='csrf_token' value='" . h(csrf_token()) . "'>";
+    }
+
+    // Stop the request unless it carries this session's secret.
+    function require_csrf_token() {
+        $sent = (isset($_POST['csrf_token']) && is_string($_POST['csrf_token'])) ? $_POST['csrf_token'] : '';
+        // hash_equals() takes the same time whether the first or the last
+        // character is wrong, so timing the answer reveals nothing.
+        if (!hash_equals(csrf_token(), $sent)) {
+            http_response_code(403);
+            exit('This form has expired or was not sent from this site. Go back, reload the page and try again.');
+        }
+    }

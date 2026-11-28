@@ -1,6 +1,35 @@
 <?php
 require_once('auth.php');
 require_role('Financial');
+require_once('dbserver.php');
+require_once('function.php');
+
+// The Confirm and Cancel buttons in the list post here.
+//
+// A request that changes data has to be a POST that carries this session's
+// CSRF token (see auth.php). The old version approved a slip from a plain
+// link, and a link can be opened from any other site.
+//
+// Only the slip id is taken from the request. approve_slip() and
+// reject_slip() look up the order and the customer themselves.
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    require_csrf_token();
+
+    // Only a plain whole number is a slip id. "1abc" is refused, not read as 1.
+    $slip_id = (isset($_POST['slip_id']) && is_string($_POST['slip_id']) && ctype_digit($_POST['slip_id'])) ? (int) $_POST['slip_id'] : 0;
+    $action = isset($_POST['action']) ? $_POST['action'] : '';
+
+    $done = false;
+    if ($action === 'approve') {
+        $done = approve_slip($db_con, $slip_id);
+    } elseif ($action === 'reject') {
+        $done = reject_slip($db_con, $slip_id);
+    }
+
+    // Redirect after a POST, so that reloading the page does not send the
+    // form a second time.
+    redirect_to($done ? "prove.php" : "prove.php?msg=notPending");
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -36,7 +65,7 @@ require_role('Financial');
             ON O.order_id = SP.order_id
             WHERE CS.slip_id IS NULL
             AND SP.is_check <> '1'
-            AND O.status <> 'Fail';
+            AND O.status = 'In_progress';
             ";
 
     $result = db_query($db_con, $sql);
@@ -99,6 +128,10 @@ require_role('Financial');
     <?php
     $user_name = $_SESSION['user_name'];
     $user_image = $_SESSION['user_image'];
+
+    if (isset($_GET['msg']) && $_GET['msg'] === 'notPending') {
+        echo "<script>alert('That slip is no longer waiting for review. It may already have been approved or rejected.')</script>";
+    }
     ?>
     <nav class="navbar navbar-expand-lg navbar-dark sticky-top" style="background-color: #395902;">
         <div class="container">
@@ -178,8 +211,13 @@ require_role('Financial');
                                 echo "<td style='padding-top:150px;'>" . h($row['booking_date']) . "</td>";
                                 echo "<td style='padding-top:150px;'>" . h($row['time_stamp']) . "</td>";
                                 echo "<td>" . "<img class='zoom' src='images/" . h($row['picture']) . "' width='200px' height='300px' alt='' class='slip'>" . "</td>";
-                                echo "<td style='padding-top:150px;'>" . "<a href='' id='x" . h($row['slip_id']) . "' class='header btn btn-success btn-lg' onclick='return x(" .  h(json_encode($row['slip_id'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) . "," . h(json_encode($row['order_id'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) . "," .  h(json_encode($row['user_id'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT))  . ")'>Confirm</a>" . "</td>";
-                                echo "<td style='padding-top:150px;'>" . "<a href='' id='y" . h($row['slip_id']) . "' class='header btn btn-danger btn-lg' onclick='return y(" .  h(json_encode($row['slip_id'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) . "," . h(json_encode($row['order_id'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) . "," .  h(json_encode($row['user_id'], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT))  . ")'>Cancel</a>" . "</td>";
+                                // Each button is a small form of its own, sent with POST and
+                                // a CSRF token. Only the slip id is sent with it.
+                                $slip_form = "<form method='POST' action='prove.php' onsubmit='return askFirst(this)'"
+                                    . " data-order='" . h($row['order_id']) . "' data-slip='" . h($row['slip_id']) . "'";
+                                $slip_fields = csrf_field() . "<input type='hidden' name='slip_id' value='" . h($row['slip_id']) . "'>";
+                                echo "<td style='padding-top:150px;'>" . $slip_form . " data-question='Do want to confirm this'>" . $slip_fields . "<button type='submit' name='action' value='approve' class='header btn btn-success btn-lg'>Confirm</button></form></td>";
+                                echo "<td style='padding-top:150px;'>" . $slip_form . " data-question='Do want to Confirm Deny this'>" . $slip_fields . "<button type='submit' name='action' value='reject' class='header btn btn-danger btn-lg'>Cancel</button></form></td>";
 
                                 echo "</tr>";
                             }
@@ -191,66 +229,17 @@ require_role('Financial');
             </div>
         </div>
         <script>
-            function x(slip_id, order_id, user_id) {
-                if (confirm("Do want to confirm this\nOrder ID: " + order_id + "\nSlip ID: " + slip_id)) {
-                    document.getElementById('x' + slip_id).href = 'prove.php?orderID=' + order_id + '&slipID=' + slip_id + '&userID=' + user_id + '&status=Confirm';
-                } else {
-                    document.getElementById('x' + slip_id).href = 'prove.php?orderID=' + order_id + '&slipID=' + slip_id + '&userID=' + user_id + '&status=CancelConfirm';
-                    alert('CancelConfirm!');
-                }
-            }
-
-            function y(slip_id, order_id) {
-                if (confirm("Do want to Confirm Deny this\nOrder ID: " + order_id + "\nSlip ID: " + slip_id)) {
-                    document.getElementById('y' + slip_id).href = 'prove.php?orderID=' + order_id + '&slipID=' + slip_id + '&status=ConfirmDeny';
-                } else {
-                    document.getElementById('y' + slip_id).href = 'prove.php?CancelDeny';
-                    alert('CancelDeny');
-                }
+            // Ask before a slip is approved or rejected. Answering "Cancel"
+            // stops the form from being sent. The numbers in the question
+            // come from the form's data- attributes.
+            function askFirst(form) {
+                return confirm(form.dataset.question + "\nOrder ID: " + form.dataset.order + "\nSlip ID: " + form.dataset.slip);
             }
             // function fong()
             // {
             //     setTimeout(function(){console.log(document.getElementById('Deny').href ='prove.php')}, 2000);
             // }
         </script>
-
-        <?php
-
-        if (isset($_GET['status'])) {
-            $status = $_GET['status'];
-            if ($status == 'Confirm') {
-                $slip_id = $_GET['slipID'];
-                $order_id = $_GET['orderID'];
-                $user_id = $_GET['userID'];
-
-
-                $sql1 = "UPDATE SLIP_OF_PAYMENT SET is_check='1' WHERE slip_id=?";
-                $res1 = db_query($db_con, $sql1, "i", $slip_id);
-
-                $sql = "INSERT INTO CONFIRM_SLIP (slip_id) VALUES (?)";
-                $res = db_query($db_con, $sql, "i", $slip_id);
-
-
-                if ($res && createQRcode($slip_id, $order_id, $user_id, $db_con) && updateOrderStatus($order_id, $db_con) && addToSummary($db_con)) {
-                    redirect_to("prove.php?InsertQRCODEToDBandUpdateOrderStatusSuccess.");
-                }
-            } elseif ($status == 'ConfirmDeny') {
-                $slip_id = $_GET['slipID'];
-                $order_id = $_GET['orderID'];
-
-                $sql1 = "UPDATE SLIP_OF_PAYMENT SET is_check='1' WHERE slip_id=?";
-                $result = db_query($db_con, $sql1, "i", $slip_id);
-
-                $sql2 = "UPDATE ORDERS SET status='Fail' WHERE order_id=?;";
-                $result2 = db_query($db_con, $sql2, "i", $order_id);
-
-                if ($result && $result2) {
-                    redirect_to("prove.php?DenySuccess.");
-                }
-            }
-        }
-
-        ?>
 
     </div>
 

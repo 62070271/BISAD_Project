@@ -35,6 +35,13 @@
     $db_con = mysqli_connect($db_config['host'], $db_config['user'], $db_config['password'], $db_config['database']) or die ("Unable Connect");
     mysqli_set_charset($db_con, "utf8");
 
+    // How many rows the last INSERT, UPDATE or DELETE run by db_query()
+    // changed. (mysqli_affected_rows($db_con) cannot answer this after
+    // db_query(): by then the prepared statement that held the count is gone.)
+    function db_affected_rows() {
+        return isset($GLOBALS['db_last_affected_rows']) ? $GLOBALS['db_last_affected_rows'] : 0;
+    }
+
     // Run one SQL statement as a prepared statement.
     //
     // Write the statement with a ? wherever a value goes and pass the values
@@ -48,23 +55,29 @@
     // stops SQL injection.
     //
     // Returns a mysqli_result for SELECT, or true for INSERT, UPDATE and
-    // DELETE. If the statement fails, the details go to the server's error log
-    // and the page stops with a short message, so visitors never see SQL text.
+    // DELETE. After one of those three, db_affected_rows() tells how many
+    // rows changed and mysqli_insert_id($db_con) gives the id of a new row.
+    // If the statement fails, the details go to the server's error log and
+    // the page stops with a short message, so visitors never see SQL text.
     function db_query($db_con, $sql, $types = '', ...$params) {
+        $GLOBALS['db_last_affected_rows'] = 0;
         try {
             $statement = mysqli_prepare($db_con, $sql);
             if ($statement && $types !== '') {
                 mysqli_stmt_bind_param($statement, $types, ...$params);
             }
             if ($statement && mysqli_stmt_execute($statement)) {
+                // A statement that returns rows has columns. INSERT, UPDATE
+                // and DELETE have none, and there is nothing to fetch.
+                if (mysqli_stmt_field_count($statement) === 0) {
+                    // Keep the count now: it belongs to the statement, which
+                    // no longer exists once this function has returned.
+                    $GLOBALS['db_last_affected_rows'] = mysqli_stmt_affected_rows($statement);
+                    return true;
+                }
                 $result = mysqli_stmt_get_result($statement);
                 if ($result !== false) {
                     return $result;
-                }
-                // get_result() also gives false for statements that return no
-                // rows (INSERT, UPDATE, DELETE). That is success, not an error.
-                if (mysqli_stmt_errno($statement) === 0) {
-                    return true;
                 }
             }
             $error = ($statement && mysqli_stmt_error($statement) !== '')
