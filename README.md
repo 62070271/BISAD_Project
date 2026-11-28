@@ -72,9 +72,13 @@ Bootstrap, Popper, Instascan and some jQuery versions are loaded from CDNs. pick
 
 ```text
 .
+├── docker-compose.yml      Runs the app and its database with Docker
+├── docker/                 Web server image (PHP 8.2 with Apache) and its PHP settings
 ├── database/
 │   ├── schema.sql          Structure of all 8 tables
 │   └── seed.sql            Demo data (4 ticket types and 3 demo accounts)
+├── tests/
+│   └── smoke_test.py       End-to-end test that walks all three roles through the app
 └── src/                    The web app
     ├── index.php           Home page and ticket booking
     ├── *_front.php         Pages with forms (log in, sign up, upload slip, summary)
@@ -93,17 +97,51 @@ Bootstrap, Popper, Instascan and some jQuery versions are loaded from CDNs. pick
 
 ## Running it locally
 
-These steps are written for [XAMPP](https://www.apachefriends.org/). The original project ran on PHP 7.2 and MySQL 5.7. It has not been tested on PHP 8, which current XAMPP releases ship with. If pages show errors, try an XAMPP release that includes PHP 7.4.
+There are two ways to run the app. Docker is quicker, because it sets up PHP and the database for you.
+
+The Docker setup runs PHP 8.2 with MariaDB 10.6, and the [test script](#tests) passes against it. The test was also run against PHP 7.4 on a separate local setup that is not part of this repository. The original 2021 project ran on PHP 7.2 and MySQL 5.7.
+
+### With Docker
+
+1. Install [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Windows, macOS) or Docker Engine with the Compose plugin (Linux), and start it. `docker compose version` should print version 2 or later.
+2. In the project folder, run:
+
+   ```sh
+   docker compose up -d --build
+   ```
+
+   The first run downloads and builds the web server and database, which takes a few minutes. The database is created and filled with the demo data automatically.
+
+3. Open <http://localhost:8080>. If the page does not load straight away, wait a minute: the web server starts once the database is ready.
+
+The `src/` folder is shared with the web server, so a change to a file shows up when you reload the page.
+
+This setup is for your own computer only. It uses demo passwords and shows PHP errors on the page, and the app can only be reached from the computer it runs on. Do not put it on a public server.
+
+| Command | What it does |
+| --- | --- |
+| `docker compose ps` | Shows whether the web server and database are running. |
+| `docker compose logs web` | Shows the web server's log, including PHP errors. |
+| `docker compose down` | Stops the app. The database is kept for next time. |
+| `docker compose down -v` | Stops the app and deletes the database. The next start begins again from the demo data. |
+
+If port 8080 is already in use, change the first number in `"127.0.0.1:8080:80"` in `docker-compose.yml`, for example to `8081`, and open that port instead.
+
+On Linux, the web server may not be allowed to save uploads into your copy of `src/`. If uploading a slip fails, run `chmod -R a+w src/images src/user_images src/qrcodes`. Files the web server saves there belong to its own user (`www-data`), so you need `sudo` to delete them.
+
+### With XAMPP
+
+These steps are written for [XAMPP](https://www.apachefriends.org/). They have not been re-run on XAMPP itself; the testing above was done with Docker.
 
 1. Put the project folder inside XAMPP's `htdocs`, for example `C:\xampp\htdocs\BISAD_Project`.
 2. Open the XAMPP Control Panel and start Apache and MySQL.
 3. Open <http://localhost/phpmyadmin>, go to the Import tab, and import `database/schema.sql` first, then `database/seed.sql`. The first file creates a database named `bisad_zoo`. Importing it again drops and recreates the tables, so any data in them is lost.
-4. If your MySQL does not use the XAMPP defaults (user `root`, no password), copy `src/config.example.php` to `src/config.php` and edit the values in that file.
+4. If your MySQL does not use the XAMPP defaults (user `root`, no password), copy `src/config.example.php` to `src/config.php` and edit the values in that file. (With Docker this file is not needed, and the settings in `docker-compose.yml` take priority over it.)
 5. Open <http://localhost/BISAD_Project/src/index.php>.
 
-Things to know:
+### Things to know
 
-- PHP needs the `mysqli` and `gd` extensions. XAMPP enables both by default.
+- PHP needs the `mysqli` and `gd` extensions. XAMPP enables both by default, and the Docker setup installs them.
 - An internet connection is required, because Bootstrap, fonts and some pictures are loaded from external sites.
 - The QR scanner page needs permission to use the camera, which browsers only grant on `localhost` or over HTTPS.
 
@@ -119,6 +157,18 @@ To try the whole flow, log in as the customer, place an order and upload any pic
 
 The demo accounts, the bank account number and the QR image on the payment page are all made up. They cannot be used to transfer real money.
 
+## Tests
+
+`tests/smoke_test.py` drives the running app over HTTP the way a browser would. It logs in as each role, books tickets, uploads a slip, approves and rejects slips, scans a ticket and edits a profile. Along the way it checks the redirects, the pages and the rows in the database, and it tries the attacks the fixes below are meant to stop, such as opening staff pages without logging in, SQL injection, acting on another customer's order and uploading a script as a picture.
+
+With the Docker setup running, and Python 3.8 or later installed:
+
+```sh
+python tests/smoke_test.py --reset-db
+```
+
+The test wipes the database and imports the demo data again before it starts, which is why the `--reset-db` flag is required. When every check passes it cleans up after itself; when one fails it leaves the data in place so you can look at it. It does not cover what needs a real browser: the date picker, the camera scanner and how the pages look.
+
 ## Known limitations
 
 Most of the code in `src/` is as it was written in 2021, as a record of what we learned. The weaknesses below have not been fixed yet, and they make it unsuitable for a real system.
@@ -126,7 +176,7 @@ Most of the code in `src/` is as it was written in 2021, as a record of what we 
 - **Slips are approved and rejected through GET links**, with no protection against forged requests (CSRF). The order and customer numbers in those links are also trusted as sent.
 - **Data shown on the pages is not escaped**, which makes the pages open to XSS.
 - **The scanner page may no longer work.** It loads the Instascan library from rawgit.com, which has shut down, and the code always picks the device's second camera.
-- **Some links use a different letter case from the real file name** (`summary_front.php` and `Summary_front.php`). They work on Windows but not on Linux.
+- **Some links use a different letter case from the real file name** (`summary_front.php` for `Summary_front.php`, and `Summary_back.php` for `summary_back.php`). They work on Windows and macOS but give a "not found" error on Linux, including the Docker setup when it runs on a Linux computer, where the finance user cannot open the summary page.
 - **Ticket quantity and booking date limits are only checked in the browser**, and there is no limit on visitors per day.
 - **The newest order number is found by sorting** instead of using the value the database returns, so it can be wrong when several customers order at the same time.
 
@@ -141,6 +191,11 @@ The project as submitted for the course is at the tag `v1.0-coursework-2021`.
 - **Order ownership.** A customer can only cancel, or upload a slip for, their own orders. The order number sent by the browser is checked against the logged-in customer first.
 - **Password hashing.** Passwords are stored as one-way hashes made with PHP's `password_hash()` and checked with `password_verify()`, so the database no longer holds anyone's password. If you set the database up before this change, import `database/schema.sql` and `database/seed.sql` again: the password column is wider now, and accounts saved with a plain-text password can no longer log in.
 - **Upload checks.** Payment slips and profile pictures must be real JPEG, PNG, GIF or WebP pictures of up to 10 MB. The type is read from the file's contents, and the saved file gets a matching extension, so a script can no longer be uploaded and run. The two upload folders also refuse to serve PHP files.
+
+### Tooling
+
+- **Docker setup.** `docker-compose.yml` starts the app on PHP 8.2 with a MariaDB database that is filled from `database/` on first start, so the project runs with one command and without installing PHP or MySQL. `src/dbserver.php` can now take its settings from environment variables as well as from `config.php`.
+- **End-to-end test.** `tests/smoke_test.py` checks the main flows of all three roles and the fixes listed above against the running app.
 
 ### Repository tidy-up
 

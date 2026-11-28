@@ -1,7 +1,10 @@
 <?php
     // Database connection used by every page.
-    // Settings come from config.php when it exists (see config.example.php),
-    // otherwise the XAMPP defaults below are used.
+    // Settings are looked up in three places, and a later one wins:
+    //   1. the XAMPP defaults below
+    //   2. config.php, when it exists (see config.example.php)
+    //   3. the environment variables DB_HOST, DB_USER, DB_PASSWORD and DB_NAME,
+    //      which docker-compose.yml sets for the Docker setup
     $db_config = [
         'host'     => 'localhost',
         'user'     => 'root',
@@ -13,6 +16,19 @@
         $local_config = require __DIR__ . '/config.php';
         if (is_array($local_config)) {
             $db_config = array_merge($db_config, $local_config);
+        }
+    }
+
+    $environment_names = [
+        'host'     => 'DB_HOST',
+        'user'     => 'DB_USER',
+        'password' => 'DB_PASSWORD',
+        'database' => 'DB_NAME',
+    ];
+    foreach ($environment_names as $setting => $name) {
+        $value = getenv($name);
+        if ($value !== false) {
+            $db_config[$setting] = $value;
         }
     }
 
