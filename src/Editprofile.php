@@ -107,7 +107,6 @@ ob_start();
 
                             <label class="form-label">Upload Profile Picture: </label><br>
                             <input onchange="previewFile(this)" class="form-control" type="file" name="user_img" require accept="image/*">
-                            <input type="file" class="form-control" type='text' name='user_currentimg' value='<?php echo h($img) ?>' style='display:none;'>
                             <br>
 
                             <!-- Preview image before submit -->
@@ -225,8 +224,6 @@ ob_start();
 
 
     if (isset($_POST['submit'])) {
-        $current_img = $_POST['user_currentimg'];
-
         // NEW USER IMG (POST METHOD)
         $new_img = isset($_FILES['user_img']['name']) ? $_FILES['user_img']['name'] : '';
 
@@ -287,12 +284,8 @@ ob_start();
                     WHERE email = ?;";
 
         $result = db_query($db_con, $sql, 'ssssss', $n_fname, $n_lname, $n_tel, $n_pass, $user_image, $email);
-        header("Location: Editprofile.php?error=none");
-        // Check Result
-        if ($result) {
-            // header("Location: Editprofile.php?error=none");
-        }
         mysqli_close($db_con);
+        redirect_to("Editprofile.php?error=none");
     }
     ?>
 

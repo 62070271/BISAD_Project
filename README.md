@@ -167,6 +167,8 @@ With the Docker setup running, and Python 3.8 or later installed:
 python tests/smoke_test.py --reset-db
 ```
 
+It also checks that every file a page links to exists with exactly the same spelling, and that the outside scripts and style sheets the pages load can still be downloaded. Add `--offline` to skip that last part.
+
 The test wipes the database and imports the demo data again before it starts, which is why the `--reset-db` flag is required. When every check passes it cleans up after itself; when one fails it leaves the data in place so you can look at it. It does not cover what needs a real browser: the date picker, the camera scanner and how the pages look.
 
 ## Known limitations
@@ -174,8 +176,7 @@ The test wipes the database and imports the demo data again before it starts, wh
 Most of the code in `src/` is as it was written in 2021, as a record of what we learned. The weaknesses below have not been fixed yet, and they make it unsuitable for a real system.
 
 - **Slips are approved and rejected through GET links**, with no protection against forged requests (CSRF). The order and customer numbers in those links are also trusted as sent.
-- **The scanner page may no longer work.** It loads the Instascan library from rawgit.com, which has shut down, and the code always picks the device's second camera.
-- **Some links use a different letter case from the real file name** (`summary_front.php` for `Summary_front.php`, and `Summary_back.php` for `summary_back.php`). They work on Windows and macOS but give a "not found" error on Linux, including the Docker setup when it runs on a Linux computer, where the finance user cannot open the summary page.
+- **The camera scanner has not been tried with a real camera since 2021.** Its library, Instascan, can be downloaded again and the page no longer needs a second camera, but Instascan is no longer maintained and the test script cannot use a camera.
 - **Ticket quantity and booking date limits are only checked in the browser**, and there is no limit on visitors per day.
 - **The newest order number is found by sorting** instead of using the value the database returns, so it can be wrong when several customers order at the same time.
 
@@ -191,6 +192,7 @@ The project as submitted for the course is at the tag `v1.0-coursework-2021`.
 - **Password hashing.** Passwords are stored as one-way hashes made with PHP's `password_hash()` and checked with `password_verify()`, so the database no longer holds anyone's password. If you set the database up before this change, import `database/schema.sql` and `database/seed.sql` again: the password column is wider now, and accounts saved with a plain-text password can no longer log in.
 - **Upload checks.** Payment slips and profile pictures must be real JPEG, PNG, GIF or WebP pictures of up to 10 MB. The type is read from the file's contents, and the saved file gets a matching extension, so a script can no longer be uploaded and run. The two upload folders also refuse to serve PHP files.
 - **Output escaping (XSS).** Every value a page prints now goes through `h()` in `src/auth.php`, which turns the characters HTML treats specially into plain text. A name such as `<script>...` is shown as that text and no longer runs in the browser. The scanner page also puts scanned QR text into the page as text.
+- **Broken links and PHP warnings.** Links now use the same letter case as the files they point to, so the finance summary page also opens on Linux. The scanner's library is loaded from an address that still exists (the old one, rawgit.com, has closed), at a fixed version, and the page works on a device with one camera. A script tag for a file that was never in the repository is gone. The summary date filter, the payment page's buttons and the home page no longer print PHP warnings for incomplete requests, and the sign-up page's "passwords do not match" message appears again.
 
 ### Tooling
 

@@ -142,10 +142,10 @@ if (isset($_POST['pick_date'])) {
         $result_d = db_query($db_con, $sql_d, "s", $date);
         $_SESSION['$date'] = $date_c;
         $_SESSION['number_booking'] = strval(mysqli_num_rows($result_d));
-        header("Location: index.php?status_date=Selected days ago");
+        redirect_to("index.php?status_date=Selected days ago");
     } else {
 
-        header("Location: logIn_front.php?error=Please login before booking the ticket!");
+        redirect_to("logIn_front.php?error=Please login before booking the ticket!");
     }
 } else {
     header("Location: index.php");
@@ -159,7 +159,7 @@ if (isset($_POST['back'])) {
     session_destroy();
     unset($_SESSION['$date']);
     unset($_SESSION['number_booking']);
-    header("Location: index.php");
+    redirect_to("index.php");
 }
 
 $result;

@@ -24,9 +24,12 @@ Needs Python 3.8 or later. It uses only the standard library.
 """
 import argparse
 import datetime
+import html.parser
 import http.cookiejar
 import os
+import posixpath
 import re
+import ssl
 import subprocess
 import sys
 import urllib.error
@@ -42,6 +45,7 @@ UPLOAD_FOLDERS = ("images", "user_images", "qrcodes")
 PHP_MESSAGE = re.compile(r"(?:<b>)?(Warning|Notice|Fatal error|Deprecated|Parse error)(?:</b>)?:\s+(.{1,300}?) in \S+ on line", re.S)
 PHP_SOURCE = re.compile(r"<\?php|\$_(SESSION|GET|POST|FILES)\[|function \w+\(\$\w+")
 PHP_SCRIPT = b'<?php echo "EXECUTED ON SERVER: " . (6*7); ?>'
+BACKSLASH = chr(92)
 BANGKOK = datetime.timezone(datetime.timedelta(hours=7))   # the app uses Bangkok time
 
 # Module-level state, filled in while the test runs.
@@ -189,6 +193,85 @@ class Browser:
         self.get("index.php")   # the home page stores the ticket details in the session
         return self.post("index_back.php", {"type-card-1": kids, "type-card-2": adults,
                                             "type-card-3": foreign_kids, "type-card-4": foreign_adults, "payment": ""})
+
+
+class LinkCollector(html.parser.HTMLParser):
+    """Collects what a page points to, the way a browser reads it.
+
+    Using a real HTML parser means text inside <script> blocks and HTML
+    comments is ignored, attributes work with or without quotes, and
+    &amp; in an address is decoded.
+    """
+
+    def __init__(self):
+        super().__init__()
+        self.local = set()      # files of this app: "prove.php", "Web_Image/logo.png"
+        self.needed = set()     # outside scripts and style sheets the page cannot work without
+
+    def handle_starttag(self, tag, attributes):
+        attributes = dict(attributes)
+        for name in ("href", "src", "action"):
+            target = (attributes.get(name) or "").strip()
+            if target.startswith(("http://", "https://")):
+                is_style_sheet = tag == "link" and "stylesheet" in (attributes.get("rel") or "").lower()
+                if tag == "script" or is_style_sheet:
+                    self.needed.add(target)
+            elif target and not target.startswith(("#", "?", "//", "mailto:", "javascript:", "data:")):
+                # Drop the query string, decode %20 and the like, and read a
+                # backslash as a slash, as browsers do.
+                file_part = urllib.parse.unquote(target.split("?")[0].split("#")[0]).replace(BACKSLASH, "/")
+                self.local.add(file_part)
+
+
+def references(page):
+    """Return (files of this app the page links to, outside scripts and style sheets it loads)."""
+    collector = LinkCollector()
+    collector.feed(page)
+    return collector.local, collector.needed
+
+
+def can_download(url):
+    """Return (True, 200) when the address serves a file, else (False, reason)."""
+    request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (smoke test)"})
+    # Try with normal certificate checking first. Some Python installs cannot
+    # verify every site's certificate even though browsers can. This check is
+    # only about whether the file is still there, so it then tries once more
+    # without verifying the certificate.
+    unverified = ssl.create_default_context()
+    unverified.check_hostname = False
+    unverified.verify_mode = ssl.CERT_NONE
+    for context in (None, unverified):
+        try:
+            with urllib.request.urlopen(request, timeout=30, context=context) as response:
+                kind = response.headers.get("Content-Type", "")
+                if response.status != 200:
+                    return False, response.status
+                if "text/html" in kind:
+                    return False, "the address answered with a web page, not the file"
+                return True, 200
+        except urllib.error.URLError as error:
+            if not isinstance(error.reason, ssl.SSLCertVerificationError):
+                return False, error
+        except OSError as error:
+            return False, error
+    return False, "certificate could not be verified"
+
+
+def exists_with_same_case(relative_path):
+    """True when the file exists under src/ with exactly this spelling.
+
+    Windows and macOS find "summary_front.php" even when the file is called
+    "Summary_front.php"; Linux does not. Comparing each part of the path with
+    the real directory listing gives the Linux answer on every system.
+    """
+    normal = posixpath.normpath("/" + relative_path).lstrip("/")     # resolves "a/../b" and stays inside src/
+    folder = SRC
+    for part in [p for p in normal.split("/") if p]:
+        if not os.path.isdir(folder) or part not in os.listdir(folder):
+            return False
+        folder = os.path.join(folder, part)
+    # "index.php/" asks for a folder, which a file is not.
+    return os.path.isdir(folder) if relative_path.endswith("/") else True
 
 
 def upload(filename, content, content_type="image/png"):
@@ -545,6 +628,68 @@ def test_escaping(finance, picture, tomorrow):
           len(scanned_lines) >= 5 and not any("innerHTML" in line for line in scanned_lines), scanned_lines)
 
 
+def test_links_and_small_pages(customer, finance, offline):
+    print("-- links, redirects and small page behaviours")
+    reception = Browser("reception")
+    reception.login("reception@example.com", "demo1234")
+    guest = Browser("guest")
+    pages = [(guest, "index.php"), (guest, "logIn_front.php"), (guest, "reg_front.php"),
+             (customer, "index.php"), (customer, "Profile&QR_Code.php"), (customer, "Editprofile.php"),
+             (customer, "up_payment.php"), (customer, "uploadslip_front.php"),
+             (finance, "prove.php"), (finance, "Summary_front.php"), (reception, "scanner.php")]
+    scripts_and_styles = set()
+    for browser, page in pages:
+        status, _, body = browser.get(page)
+        local, needed = references(body)
+        missing = sorted(target for target in local if not exists_with_same_case(target))
+        check(f"every file {page} links to exists with the same spelling ({browser.label})",
+              status == 200 and len(local) > 3 and not missing, missing or f"status {status}, {len(local)} links found")
+        scripts_and_styles.update(needed)
+
+    if offline:
+        print("  skip  outside scripts and style sheets (--offline)")
+    else:
+        # These depend on other people's servers. A failure here means an
+        # outside site is down or has moved, not that the app's code is wrong.
+        for url in sorted(scripts_and_styles):
+            reachable, detail = can_download(url)
+            check(f"outside site, not the app: {url[:80]} can be downloaded", reachable,
+                  f"{detail} (rerun with --offline to skip the outside checks)")
+
+    # The summary date filter, sent the way a browser sends it: the year box
+    # is disabled, so only the month and the day arrive.
+    status, location, body = finance.get("summary_back.php?month=05&date=09&changeBtn=")
+    check("the summary date filter redirects to the summary page", status == 302 and location == "Summary_front.php?month=05&date=09", f"{status} {location}")
+    status, location, _ = finance.get("summary_back.php")
+    check("the summary filter handler opened on its own goes back to the summary page", status == 302 and location == "Summary_front.php", f"{status} {location}")
+    status, _, body = finance.get("Summary_front.php?month[]=05&date[]=09")
+    check("the summary page ignores a date filter that is not plain text", status == 200 and "Array" not in page_text(body))
+
+    # index.php?status_date=... without a picked date used to print warnings
+    # (the scan of every page for PHP warnings reports them) and no calendar.
+    fresh = Browser("customer without a picked date")
+    status, location, _ = fresh.login("pat@example.com", "s3cret!pw")     # the account made in the sign-up section
+    status, _, body = fresh.get("index.php?status_date=x")
+    check("the home page shows the calendar when a logged-in customer has not picked a date",
+          goes_to(location, "index.php") and status == 200 and "Log out" in body and ".show_calendar {display: inline;}" in body)
+
+    status, _, body = guest.get("reg_front.php?error=passworddontMatch")
+    # The message has an apostrophe in it, so the JavaScript string around
+    # it has to use double quotes.
+    check("the sign-up page's 'passwords do not match' message is valid JavaScript",
+          status == 200 and """<script>alert("Password doesn't Match!")</script>""" in body)
+
+    # The booking section checks which page this goes to. This checks the
+    # exact address, which used to end in a stray "?" and the order number.
+    status, location, _ = customer.post("up_payment_back.php", {"upload_payment": ""})
+    check("confirm purchase redirects to a clean address", status == 302 and location == "uploadslip_front.php", f"{status} {location}")
+
+    status, _, body = reception.get("scanner.php")
+    check("the scanner page does not load its library from the closed rawgit.com", status == 200 and "rawgit.com" not in body)
+    check("the scanner page starts the only camera when a device has just one",
+          "scanner.start(cameras.length > 1 ? cameras[1] : cameras[0]);" in body)
+
+
 def test_logout(customer, finance):
     print("-- log out")
     status, location, _ = customer.get("index.php?logout=1")
@@ -562,6 +707,8 @@ def main():
     parser = argparse.ArgumentParser(description="End-to-end smoke test for the zoo ticket app.")
     parser.add_argument("--reset-db", action="store_true",
                         help="required: confirms that the test may wipe and re-import the database")
+    parser.add_argument("--offline", action="store_true",
+                        help="skip the checks that download the outside scripts and style sheets the pages use")
     args = parser.parse_args()
     if not args.reset_db:
         parser.error("this test deletes everything in the database and imports the demo data again. "
@@ -597,6 +744,7 @@ def main():
     finance, confirm_id = test_finance(customer, order_id, slip, tomorrow, picture)
     test_reception(confirm_id, today, tomorrow)
     test_edit_profile(customer, picture)
+    test_links_and_small_pages(customer, finance, args.offline)
     test_escaping(finance, picture, tomorrow)
     test_logout(customer, finance)
 
