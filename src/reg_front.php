@@ -57,7 +57,7 @@
             </div>
             <div class="col-sm-12">
                 <div class="card mx-auto" style="width: 25rem;">
-                    <img src="user_images\user_default.png" class="card-img-top w-50 mx-auto pt-5 pb-2">
+                    <img src="user_images/user_default.png" class="card-img-top w-50 mx-auto pt-5 pb-2">
                     <div class="card-body px-4">
                         <div>
                             <form action="reg_back.php" method="POST" name="reg" onsubmit="return validateForm()">
@@ -109,7 +109,7 @@
                                 } else if (($_GET["error"]) == "invalidEmail") {
                                     echo "<script>alert('Choose a proper email!')</script>";
                                 } else if (($_GET["error"]) == "passworddontMatch") {
-                                    echo "<script>alert('Password doesn't Match!')</script>";
+                                    echo "<script>alert(\"Password doesn't Match!\")</script>";
                                 } else if (($_GET["error"]) == "emaildoesntExit") {
                                     echo "<script>alert('E-mail already taken!')</script>";
                                 } else if (($_GET["error"]) == "stmt_prepare_failed") {

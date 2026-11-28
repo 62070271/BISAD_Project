@@ -47,6 +47,6 @@
     
     else {
       
-      header("Location: reg_front.php");
+      redirect_to("reg_front.php");
     }
 ?>

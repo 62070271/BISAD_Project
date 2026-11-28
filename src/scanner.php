@@ -19,7 +19,8 @@ $user_image = $_SESSION['user_image'];
   <!-- Jquery -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
   <!-- Instacan -->
-  <script src="https://rawgit.com/schmich/instascan-builds/master/instascan.min.js"></script>
+  <!-- Instascan (QR scanner), from jsDelivr at a fixed version. The integrity value makes the browser refuse the file if its contents ever change. -->
+  <script src="https://cdn.jsdelivr.net/gh/schmich/instascan-builds@36ad50f009718fafa78ac09aa275fe6430106360/instascan.min.js" integrity="sha384-CiOuUubL/AgPQxf6/7bN/lG62Kto6rJBOV0f1+N3Vx/zATZeT7Zp+QmvMeN58Kbm" crossorigin="anonymous"></script>
   <link rel="stylesheet" href="main_css.css">
   <!-- Font Kanit -->
   <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@200&display=swap" rel="stylesheet">
@@ -189,7 +190,9 @@ $user_image = $_SESSION['user_image'];
 
         // 0 open the front camera
         // 1 open the back camera
-        scanner.start(cameras[1]);
+        // A phone has two cameras and a laptop usually has one: use the back
+        // camera when there is one, otherwise the only camera.
+        scanner.start(cameras.length > 1 ? cameras[1] : cameras[0]);
       } else {
         console.error('No cameras found.');
       }

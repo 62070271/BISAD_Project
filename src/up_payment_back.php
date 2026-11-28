@@ -1,15 +1,13 @@
 <?php
 require_once('auth.php');
 require_role('Customer');
-require_once('dbserver.php');
 
-/* back*/
+// The two buttons on the payment page come here.
+// "Confirm Purchase" goes on to the slip upload page. The order it is for is
+// already kept in the session, so nothing needs to be added to the address.
 if (isset($_POST['upload_payment'])) {
-    header("Location: uploadslip_front.php?".$_SESSION['order_id']."");
-}
-if (isset($_POST['back_payment'])) {
-    header("Location: Profile&QR_Code.php");
-    exit();
+    redirect_to("uploadslip_front.php");
 }
 
-?>
+// "Later", or this file opened on its own: back to the order history.
+redirect_to("Profile&QR_Code.php");

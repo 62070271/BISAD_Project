@@ -115,7 +115,7 @@ require_role('Financial');
                         </a>
                     </li>
                     <li class="nav-item text-white">
-                        <a id='nav-link2' class="nav-link shadow-sm text-white" class='align-text-top' href="summary_front.php?status=loggedIn">
+                        <a id='nav-link2' class="nav-link shadow-sm text-white" class='align-text-top' href="Summary_front.php?status=loggedIn">
                             <b>Summary</b>
                             <span class="sr-only"></span>
                         </a>
@@ -232,7 +232,7 @@ require_role('Financial');
 
 
                 if ($res && createQRcode($slip_id, $order_id, $user_id, $db_con) && updateOrderStatus($order_id, $db_con) && addToSummary($db_con)) {
-                    header("Location: prove.php?InsertQRCODEToDBandUpdateOrderStatusSuccess.");
+                    redirect_to("prove.php?InsertQRCODEToDBandUpdateOrderStatusSuccess.");
                 }
             } elseif ($status == 'ConfirmDeny') {
                 $slip_id = $_GET['slipID'];
@@ -245,7 +245,7 @@ require_role('Financial');
                 $result2 = db_query($db_con, $sql2, "i", $order_id);
 
                 if ($result && $result2) {
-                    header("Location: prove.php?DenySuccess.");
+                    redirect_to("prove.php?DenySuccess.");
                 }
             }
         }

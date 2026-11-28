@@ -11,7 +11,7 @@ require_once('function.php');
             redirect_to("Profile&QR_Code.php");
         }
         $_SESSION['order_id']=$requested_order_id;
-        header("Location:uploadslip_front.php");
+        redirect_to("uploadslip_front.php");
     }
     if (isset($_POST['submit'])){
         $soderid = isset($_SESSION['order_id']) ? $_SESSION['order_id'] : null;
@@ -39,7 +39,7 @@ require_once('function.php');
 
             if($result && $result2)
             {
-                header("Location: Profile&QR_Code.php?msg=yourSlipHasBeenUpLoad");
+                redirect_to("Profile&QR_Code.php?msg=yourSlipHasBeenUpLoad");
             }
         }
         else

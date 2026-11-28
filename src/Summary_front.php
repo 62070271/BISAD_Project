@@ -59,7 +59,7 @@ require_role('Financial');
                             <a id='nav-link1' class="nav-link shadow-sm text-white" class='shadow-lg  align-text-top' href="prove.php?status=loggedIn"><b>Prove</b><span class="sr-only"></span></a>
                         </li>
                         <li class="nav-item text-white">
-                            <a id='nav-link2' class="nav-link shadow-sm text-white" class='align-text-top' href="summary_front.php?status=loggedIn"><b>Summary</b><span class="sr-only"></span></a>
+                            <a id='nav-link2' class="nav-link shadow-sm text-white" class='align-text-top' href="Summary_front.php?status=loggedIn"><b>Summary</b><span class="sr-only"></span></a>
                         </li>
                     </ul>
                 </div>
@@ -82,8 +82,12 @@ require_role('Financial');
     $current_year = date("Y");
 
     // echo $date;
-    if (isset($_GET['month']) && isset($_GET['date'])) {
-        $date = $current_year . "-" . $_GET['month'] . "-" . $_GET['date'];
+    // The chosen month and day come from the address. Only plain text is
+    // accepted: ?month[]=5 would arrive as an array, which cannot be printed.
+    $chosen_month = (isset($_GET['month']) && is_string($_GET['month'])) ? $_GET['month'] : null;
+    $chosen_day = (isset($_GET['date']) && is_string($_GET['date'])) ? $_GET['date'] : null;
+    if ($chosen_month !== null && $chosen_day !== null) {
+        $date = $current_year . "-" . $chosen_month . "-" . $chosen_day;
     }
 
     $sql = "SELECT date_booking, SUM(income) AS income, SUM(count_of_sale_ticket) AS t_ticket, SUM(count_thai_kid_ticket) AS t_thkid, SUM(count_thai_adult_ticket) AS t_thad, SUM(count_foreigner_kid_ticket) AS t_frkid, SUM(count_foreigner_adult_ticket) AS t_frad
@@ -131,8 +135,8 @@ require_role('Financial');
 
                     <p class="text-center rammeto">Month</p>
                     <select class="form-select" aria-label="Default select example" name="month">
-                        <option selected><?php if (isset($_GET['month'])) {
-                                                echo h($_GET['month']);
+                        <option selected><?php if ($chosen_month !== null) {
+                                                echo h($chosen_month);
                                             } else {
                                                 echo 'Select month';
                                             } ?></option>
@@ -155,8 +159,8 @@ require_role('Financial');
                     <p class="text-center rammeto">Date</p>
 
                     <select class="form-select" aria-label="Default select example" name="date">
-                        <option selected><?php if (isset($_GET['date'])) {
-                                                echo h($_GET['date']);
+                        <option selected><?php if ($chosen_day !== null) {
+                                                echo h($chosen_day);
                                             } else {
                                                 echo 'Select Date';
                                             } ?></option>
@@ -220,7 +224,7 @@ require_role('Financial');
 
         <div class="row pt-4">
             <div class="col-md-12">
-                <form action="Summary_back.php" method="POST">
+                <form action="summary_back.php" method="POST">
                     <div class="card">
                         <div class="row mx-3 mt-4">
                             <div class="col-md-12">
