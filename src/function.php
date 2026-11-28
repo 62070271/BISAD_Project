@@ -92,12 +92,45 @@
     // True when the order belongs to the logged-in customer.
     // Call this before acting on an order id that came from the browser,
     // because anyone can change the id in a request.
-    function customer_owns_order($db_con, $order_id) {
-      $sql = "SELECT order_id FROM ORDERS
+    // Pass $status to also require the order to be in that state, for example
+    // customer_owns_order($db_con, $order_id, 'Unpaid').
+    function customer_owns_order($db_con, $order_id, $status = null) {
+      if (!is_plain_id($order_id)) {
+        return false;
+      }
+      $sql = "SELECT status FROM ORDERS
               WHERE order_id = ?
               AND user_id IN (SELECT user_id FROM USER WHERE email = ?)";
-      $result = db_query($db_con, $sql, 'is', $order_id, $_SESSION['email']);
-      return mysqli_num_rows($result) > 0;
+      $order = mysqli_fetch_assoc(db_query($db_con, $sql, 'is', $order_id, $_SESSION['email']));
+      return $order && ($status === null || $order['status'] === $status);
+    }
+
+
+    // True for an id written as a plain whole number, such as 12 or "12".
+    // "12abc", "", null and arrays are refused. Without this check the
+    // database would quietly read "12abc" as 12.
+    function is_plain_id($value) {
+      return (is_int($value) && $value >= 0) || (is_string($value) && ctype_digit($value));
+    }
+
+
+    // Move the logged-in customer's own order from "Unpaid" to $new_status
+    // ("In_progress" when a slip is uploaded, "Fail" when it is cancelled).
+    // Returns false, and changes nothing, when the order is not theirs or is
+    // no longer unpaid.
+    //
+    // The conditions are in the UPDATE itself, so the check and the change
+    // happen as one step: of two requests arriving together, only one can
+    // find the order still unpaid.
+    function claim_unpaid_order($db_con, $order_id, $new_status) {
+      if (!is_plain_id($order_id)) {
+        return false;
+      }
+      $sql = "UPDATE ORDERS SET status = ?
+              WHERE order_id = ? AND status = 'Unpaid'
+              AND user_id IN (SELECT user_id FROM USER WHERE email = ?)";
+      db_query($db_con, $sql, 'sis', $new_status, $order_id, $_SESSION['email']);
+      return db_affected_rows() === 1;
     }
 
 
@@ -131,6 +164,94 @@
 
     }
 
+
+
+    // Mark a slip as reviewed, but only if it is still waiting for review:
+    // not reviewed before, and its order still "In_progress".
+    // Returns the slip's order (order_id and user_id), or false.
+    // Call it inside a transaction.
+    function claim_pending_slip($db_con, $slip_id) {
+      // The order and the customer come from the database, never from the
+      // request, so a request cannot pair a slip with someone else's order.
+      $sql = "SELECT O.order_id, O.user_id
+              FROM SLIP_OF_PAYMENT AS S
+              INNER JOIN ORDERS AS O USING (order_id)
+              WHERE S.slip_id = ?";
+      $order = mysqli_fetch_assoc(db_query($db_con, $sql, 'i', $slip_id));
+      if (!$order) {
+        return false;
+      }
+
+      // FOR UPDATE locks the order's row until the transaction ends. A second
+      // request for the same order waits here, and when it continues it reads
+      // the status the first one left behind, so it stops.
+      // The order is locked before the slip because the automatic status
+      // update (auto_update_order_stutus) also takes them in that order. Two
+      // requests that lock the same rows in opposite orders can end up
+      // waiting for each other for ever, which is called a deadlock.
+      $sql = "SELECT status FROM ORDERS WHERE order_id = ? FOR UPDATE";
+      $locked = mysqli_fetch_assoc(db_query($db_con, $sql, 'i', $order['order_id']));
+      if (!$locked || $locked['status'] !== 'In_progress') {
+        return false;
+      }
+
+      // "is_check = '0'" in the WHERE makes the UPDATE its own check: a slip
+      // that was already reviewed changes 0 rows.
+      $sql = "UPDATE SLIP_OF_PAYMENT SET is_check = '1' WHERE slip_id = ? AND is_check = '0'";
+      db_query($db_con, $sql, 'i', $slip_id);
+      if (db_affected_rows() !== 1) {
+        return false;
+      }
+      return $order;
+    }
+
+
+    // Approve a payment slip: record the approval, create the ticket's QR
+    // code, complete the order and add it to the daily summary.
+    // Returns false when the slip was not waiting for review.
+    //
+    // The steps run inside a transaction, so they are saved together or not
+    // at all. If one of them stops the page, the database undoes the others.
+    function approve_slip($db_con, $slip_id) {
+      mysqli_begin_transaction($db_con);
+
+      $order = claim_pending_slip($db_con, $slip_id);
+      if ($order === false) {
+        mysqli_rollback($db_con);
+        return false;
+      }
+
+      db_query($db_con, "INSERT INTO CONFIRM_SLIP (slip_id) VALUES (?)", 'i', $slip_id);
+      $confirm_id = mysqli_insert_id($db_con);
+
+      $done = createQRcode($slip_id, $order['order_id'], $order['user_id'], $db_con)
+           && updateOrderStatus($order['order_id'], $db_con)
+           && addToSummary($db_con, $confirm_id);
+
+      if ($done) {
+        mysqli_commit($db_con);
+      } else {
+        mysqli_rollback($db_con);
+      }
+      return $done;
+    }
+
+
+    // Reject a payment slip: mark it reviewed and fail its order.
+    // Returns false when the slip was not waiting for review.
+    function reject_slip($db_con, $slip_id) {
+      mysqli_begin_transaction($db_con);
+
+      $order = claim_pending_slip($db_con, $slip_id);
+      if ($order === false) {
+        mysqli_rollback($db_con);
+        return false;
+      }
+
+      db_query($db_con, "UPDATE ORDERS SET status = 'Fail' WHERE order_id = ?", 'i', $order['order_id']);
+      mysqli_commit($db_con);
+      return true;
+    }
 
 
     // CREATE QR CODES
@@ -206,24 +327,10 @@
 
 
 
-    function addToSummary($db_con)
+    // Add one approved order to the daily summary. $confirm_id is the
+    // CONFIRM_SLIP row that approve_slip() has just created.
+    function addToSummary($db_con, $confirm_id)
     {
-      // FIND latest confirm_id
-      $sql = "SELECT confirm_id
-      FROM CONFIRM_SLIP
-      ORDER BY confirm_id DESC 
-      LIMIT 1;
-      ";
-      $result1 = db_query($db_con, $sql);
-      $check_row = mysqli_num_rows($result1);
-
-      if ($check_row > 0) 
-      {
-        $row = mysqli_fetch_assoc($result1);
-        $confirm_id = $row['confirm_id'];
-      }
-      else {echo '0 rows';}
-      
       // GET ORDER DETAILS DATA WHEN APPROVE 
       $sql = "SELECT CS.confirm_id, O.booking_date, OT.ticket_id, SUM(OT.quantity) AS tk_type, O.total_price_and_vat, O.total_quantity
       FROM CONFIRM_SLIP AS CS
@@ -267,7 +374,7 @@
                   VALUES (?, ?, ?, ?, ?, ?, ?, ?);";
       $result3 = db_query($db_con, $insert, 'idsiiiii', $confirm_id, $income, $booking_date, $t_quantity, $quantity_th_kid, $quantity_th_ad, $quantity_fk_kid, $quantity_fk_ad);
 
-      if($result1 && $result2 && $result3) 
+      if($result2 && $result3)
       {
         return true;
       }

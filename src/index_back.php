@@ -80,14 +80,10 @@ if (isset($_POST['payment'])) {
          VALUES (?, ?, ?, ?, ?, ?)";
         $result = db_query($db_con, $sql, "sdsidi", $v_booking_date, $v_total_price, $v_status, $v_total_quantity, $v_total_price_and_vat, $v_user_id);
 
-        $sql = "SELECT order_id FROM ORDERS ORDER BY order_id DESC LIMIT 1";
-        $result = db_query($db_con, $sql);
-        if (mysqli_num_rows($result) == 1) {
-            while ($row = mysqli_fetch_assoc($result)) {
-                $v_order_id = $row['order_id'];
-            }
-        }
-        // SELECT order_id FROM ORDERS ORDER BY user_id DESC LIMIT 1
+        // The id the database gave the order it has just saved. Asking for
+        // "the newest order" instead could return another customer's order
+        // when two people book at the same moment.
+        $v_order_id = mysqli_insert_id($db_con);
 
         if (isset($_SESSION['$num_type_1'])) {
             $v_q_type1 =  $_SESSION['$num_type_1'];

@@ -32,6 +32,7 @@ import re
 import ssl
 import subprocess
 import sys
+import threading
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -74,11 +75,13 @@ def compose(*args):
 
 
 def find_base_url():
-    """Ask Docker where the web container is published, e.g. http://localhost:8080."""
+    """Ask Docker where the web container is published, e.g. http://127.0.0.1:8080."""
     done = compose("port", "web", "80")
     if done.returncode != 0 or ":" not in done.stdout:
         sys.exit("The app is not running. Start it first with: docker compose up -d --build\n" + done.stderr.strip())
-    return "http://localhost:" + done.stdout.strip().rsplit(":", 1)[1]
+    # 127.0.0.1 rather than "localhost": on some systems "localhost" is tried
+    # over IPv6 first, which adds a pause of a second or two to every request.
+    return "http://127.0.0.1:" + done.stdout.strip().rsplit(":", 1)[1]
 
 
 def wait_until_ready(seconds=60):
@@ -119,6 +122,27 @@ def uploaded_files():
 def page_text(html):
     """The visible text of a page, for error messages."""
     return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html)).strip()
+
+
+def csrf_token_in(page):
+    """The secret token a page printed into its forms, or "" when it has none."""
+    found = re.search(r"name='csrf_token' value='([0-9a-f]+)'", page)
+    return found.group(1) if found else ""
+
+
+def at_the_same_time(*actions):
+    """Run the given functions together, each in its own thread, and return their results in order."""
+    results_by_position = [None] * len(actions)
+
+    def run(position, action):
+        results_by_position[position] = action()
+
+    threads = [threading.Thread(target=run, args=(position, action)) for position, action in enumerate(actions)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+    return results_by_position
 
 
 def goes_to(location, page):
@@ -186,6 +210,21 @@ class Browser:
 
     def login(self, email, password):
         return self.post("logIn_back.php", {"email": email, "password": password, "submit": ""})
+
+    def review_slip(self, slip_id, action, token=None):
+        """Press Confirm ("approve") or Cancel ("reject") for a slip on the finance page.
+
+        The form on that page carries a secret token. By default this reads
+        the token from the page first, as a browser would have it. Pass a
+        token to send a different one, or "" to send none.
+        """
+        if token is None:
+            token = csrf_token_in(self.get("prove.php")[2])
+            if not token:
+                # The token is printed inside the forms of the slip list, so an
+                # empty list (or a visitor who is not finance) has none.
+                raise RuntimeError("prove.php printed no token to read. Pass token=... to review_slip().")
+        return self.post("prove.php", {"csrf_token": token, "slip_id": slip_id, "action": action})
 
     def book(self, date, kids=0, adults=0, foreign_kids=0, foreign_adults=0):
         """Pick a visit date and submit the ticket form. Returns the redirect of the last step."""
@@ -447,16 +486,20 @@ def test_pay_later_and_cancel(customer, first_order_id, tomorrow):
 def test_finance(customer, order_id, slip, tomorrow, picture):
     print("-- finance")
     slip_id, slip_picture = slip[0], slip[1]
-    approve_link = f"prove.php?status=Confirm&slipID={slip_id}&orderID={order_id}&userID=1"
 
-    status, location, _ = Browser("guest").get(approve_link)
+    def still_waiting():
+        return (sql(f"SELECT status FROM ORDERS WHERE order_id={order_id}") == [["In_progress"]]
+                and sql(f"SELECT is_check FROM SLIP_OF_PAYMENT WHERE slip_id={slip_id}") == [["0"]]
+                and sql("SELECT COUNT(*) FROM CONFIRM_SLIP") == [["0"]])
+
+    # These two are turned away because of who they are, before the token is
+    # even looked at, so no token is sent.
+    status, location, _ = Browser("guest").review_slip(slip_id, "approve", token="")
     check("a visitor who is not logged in cannot approve the slip",
-          status == 302 and goes_to(location, "logIn_front.php")
-          and sql(f"SELECT status FROM ORDERS WHERE order_id={order_id}") == [["In_progress"]]
-          and sql("SELECT COUNT(*) FROM CONFIRM_SLIP") == [["0"]], f"{status} {location}")
-    status, location, _ = customer.get(approve_link)
+          status == 302 and goes_to(location, "logIn_front.php") and still_waiting(), f"{status} {location}")
+    status, location, _ = customer.review_slip(slip_id, "approve", token="")
     check("a customer cannot approve their own slip",
-          status == 302 and goes_to(location, "index.php") and sql("SELECT COUNT(*) FROM CONFIRM_SLIP") == [["0"]], f"{status} {location}")
+          status == 302 and goes_to(location, "index.php") and still_waiting(), f"{status} {location}")
 
     finance = Browser("finance")
     status, location, _ = finance.login("financial@example.com", "demo1234")
@@ -468,11 +511,70 @@ def test_finance(customer, order_id, slip, tomorrow, picture):
     status, location, _ = finance.get("scanner.php")
     check("finance user is sent away from the scanner", status == 302 and goes_to(location, "prove.php"), f"{status} {location}")
 
-    status, location, _ = finance.get(approve_link)
-    check("approving the slip redirects back", status == 302 and goes_to(location, "prove.php"), f"{status} {location}")
+    # Approving changes data, so it must be a POST that carries the secret
+    # token the page printed into its form. Everything else is refused.
+    status, _, body = finance.get(f"prove.php?status=Confirm&slipID={slip_id}&orderID={order_id}&userID=1")
+    check("the old approval link no longer approves anything", status == 200 and still_waiting(), status)
+    token = csrf_token_in(body)
+    check("the slip page prints a secret token into its forms", len(token) == 64, token)
+    status, _, _ = finance.review_slip(slip_id, "approve", token="")
+    check("approving without the token is refused", status == 403 and still_waiting(), status)
+    status, _, _ = finance.review_slip(slip_id, "approve", token="0" * 64)
+    check("approving with a made-up token is refused", status == 403 and still_waiting(), status)
+    other_session = Browser("finance in another browser")
+    other_session.login("financial@example.com", "demo1234")
+    other_token = csrf_token_in(other_session.get("prove.php")[2])
+    status, _, _ = finance.review_slip(slip_id, "approve", token=other_token)
+    check("approving with another session's token is refused", status == 403 and other_token != token and still_waiting(), status)
+    for label, wrong_slip, wrong_action in [("an unknown slip", "999999", "approve"), ("an unknown action", slip_id, "delete"),
+                                            ("a slip id that is not a whole number", f"{slip_id}abc", "approve")]:
+        status, location, _ = finance.review_slip(wrong_slip, wrong_action, token=token)
+        check(f"a request for {label} changes nothing", status == 302 and "notPending" in location and still_waiting(), f"{status} {location}")
+
+    status, location, _ = finance.review_slip(slip_id, "approve", token=token)
+    check("approving the slip redirects back", status == 302 and location == "prove.php", f"{status} {location}")
     check("order is complete", sql(f"SELECT status FROM ORDERS WHERE order_id={order_id}") == [["Complete"]])
     confirm = sql(f"SELECT confirm_id FROM CONFIRM_SLIP WHERE slip_id={slip_id}")
     check("one confirmation row exists", len(confirm) == 1, confirm)
+
+    def approved_once():
+        return (sql(f"SELECT COUNT(*) FROM CONFIRM_SLIP WHERE slip_id={slip_id}") == [["1"]]
+                and sql("SELECT COUNT(*) FROM QR_CODE") == [["1"]] and sql("SELECT COUNT(*) FROM SUMMARY_ACCOUNT") == [["1"]]
+                and sql(f"SELECT status FROM ORDERS WHERE order_id={order_id}") == [["Complete"]])
+
+    status, location, _ = finance.review_slip(slip_id, "approve", token=token)
+    check("approving the same slip again does nothing", status == 302 and "notPending" in location and approved_once(), f"{status} {location}")
+    status, location, _ = finance.review_slip(slip_id, "reject", token=token)
+    check("an approved slip cannot be rejected afterwards", status == 302 and "notPending" in location and approved_once(), f"{status} {location}")
+    status, _, body = finance.get("prove.php?msg=notPending")
+    check("the slip page explains that a slip was already handled", status == 200 and "no longer waiting for review" in body)
+
+    print("-- an order is paid for and approved once")
+    # The history page only offers "Cancel" and "Confirm Purchase" for unpaid
+    # orders, but a request can be sent without the page. The order below is
+    # already paid and approved.
+    files_before = uploaded_files()
+    status, _, _ = customer.post("Profile&QR_Code.php", {"order_id": order_id, "cp": ""})
+    check("a paid order cannot be cancelled by the customer", status == 200 and approved_once(), status)
+    customer.post("uploadslip_back.php", {"order_id": order_id, "cf": ""})
+    status, location, _ = customer.post("uploadslip_back.php", {"submit": "Upload"}, files=upload("again.png", picture))
+    check("a second slip for a paid order is refused",
+          status == 302 and "orderNotUnpaid" in location and approved_once()
+          and sql(f"SELECT COUNT(*) FROM SLIP_OF_PAYMENT WHERE order_id={order_id}") == [["1"]], f"{status} {location}")
+    check("the refused slip's picture was not kept", uploaded_files() == files_before, uploaded_files() - files_before)
+    status, _, body = customer.get("Profile&QR_Code.php?msg=orderNotUnpaid")
+    check("the history page explains why the slip was not saved", status == 200 and "not waiting for payment" in body)
+
+    # A slip that cannot be reviewed any more (here: a stray one for the paid
+    # order, put straight into the database) is not listed and cannot be
+    # approved.
+    sql(f"INSERT INTO SLIP_OF_PAYMENT (picture, time_stamp, order_id) VALUES ('stray.png', '2026-01-01', {order_id})")
+    stray = sql("SELECT slip_id FROM SLIP_OF_PAYMENT WHERE picture='stray.png'")[0][0]
+    status, _, body = finance.get("prove.php")
+    check("the slip page does not list a slip whose order is already complete", status == 200 and "stray.png" not in body)
+    status, location, _ = finance.review_slip(stray, "approve", token=token)
+    check("a second slip cannot approve an order twice", status == 302 and "notPending" in location and approved_once(), f"{status} {location}")
+    sql(f"DELETE FROM SLIP_OF_PAYMENT WHERE slip_id={stray}")
     confirm_id = confirm[0][0] if confirm else "0"
     qr = sql(f"SELECT qr_code, qrcode_status, user_id FROM QR_CODE WHERE confirm_id={confirm_id}")
     check("QR code row is created as valid", len(qr) == 1 and qr[0][1] == "1" and qr[0][2] == "1", qr)
@@ -499,8 +601,96 @@ def test_finance(customer, order_id, slip, tomorrow, picture):
     customer.post("uploadslip_back.php", {"submit": "Upload"}, files=upload("slip2.png", picture))
     third = sql("SELECT slip_id, order_id FROM SLIP_OF_PAYMENT ORDER BY slip_id DESC LIMIT 1")[0]
     check("a third order and slip were created", third[0] != slip_id and third[1] != order_id, third)
-    status, location, _ = finance.get(f"prove.php?status=ConfirmDeny&slipID={third[0]}&orderID={third[1]}")
-    check("rejecting a slip fails the order", status == 302 and sql(f"SELECT status FROM ORDERS WHERE order_id={third[1]}") == [["Fail"]], f"{status} {location}")
+    status, _, _ = finance.get(f"prove.php?status=ConfirmDeny&slipID={third[0]}&orderID={third[1]}")
+    check("the old rejection link no longer rejects anything", sql(f"SELECT status FROM ORDERS WHERE order_id={third[1]}") == [["In_progress"]], status)
+    status, location, _ = finance.review_slip(third[0], "reject")
+    check("rejecting a slip fails the order",
+          status == 302 and location == "prove.php" and sql(f"SELECT status FROM ORDERS WHERE order_id={third[1]}") == [["Fail"]], f"{status} {location}")
+    # The list is empty now, so the page prints no form to read the token
+    # from. The token belongs to the session, so the earlier one still works.
+    status, location, _ = finance.review_slip(third[0], "approve", token=token)
+    check("a rejected slip cannot be approved afterwards",
+          status == 302 and "notPending" in location and sql(f"SELECT status FROM ORDERS WHERE order_id={third[1]}") == [["Fail"]]
+          and sql(f"SELECT COUNT(*) FROM CONFIRM_SLIP WHERE slip_id={third[0]}") == [["0"]], f"{status} {location}")
+
+    print("-- two requests arriving at the same moment")
+    # Two finance users press Confirm on the same slip together, several
+    # times over. Each uses their own session, so the server can handle the
+    # two requests side by side. Whether they truly overlap is up to timing,
+    # so this cannot prove the locking is right. It does show that the result
+    # is correct every time: one approval, one QR code, one summary row.
+    second_finance = Browser("second finance user")
+    second_finance.login("financial@example.com", "demo1234")
+    wrong_rounds = []
+    for round_number in range(4):
+        customer.book(tomorrow, kids=1)
+        customer.post("up_payment_back.php", {"upload_payment": ""})
+        customer.post("uploadslip_back.php", {"submit": "Upload"}, files=upload("slip3.png", picture))
+        fourth = sql("SELECT slip_id, order_id FROM SLIP_OF_PAYMENT ORDER BY slip_id DESC LIMIT 1")[0]
+        tokens = [csrf_token_in(browser.get("prove.php")[2]) for browser in (finance, second_finance)]
+        answers = at_the_same_time(lambda: finance.review_slip(fourth[0], "approve", token=tokens[0]),
+                                   lambda: second_finance.review_slip(fourth[0], "approve", token=tokens[1]))
+        rows = sql(f"SELECT (SELECT COUNT(*) FROM CONFIRM_SLIP WHERE slip_id={fourth[0]}), "
+                   f"(SELECT COUNT(*) FROM QR_CODE Q JOIN CONFIRM_SLIP C USING (confirm_id) WHERE C.slip_id={fourth[0]}), "
+                   f"(SELECT COUNT(*) FROM SUMMARY_ACCOUNT S JOIN CONFIRM_SLIP C USING (confirm_id) WHERE C.slip_id={fourth[0]}), "
+                   f"(SELECT status FROM ORDERS WHERE order_id={fourth[1]})")
+        if rows != [["1", "1", "1", "Complete"]] or sorted("notPending" in answer[1] for answer in answers) != [False, True]:
+            wrong_rounds.append((round_number, rows, [answer[:2] for answer in answers]))
+    check("a slip approved by two people at the same moment is approved once", not wrong_rounds, wrong_rounds)
+
+    # One finance user approves a slip while another rejects it. Either may
+    # win, but the result has to be all of one or all of the other.
+    wrong_rounds = []
+    for round_number in range(4):
+        customer.book(tomorrow, kids=1)
+        customer.post("up_payment_back.php", {"upload_payment": ""})
+        customer.post("uploadslip_back.php", {"submit": "Upload"}, files=upload("slip4.png", picture))
+        slip_now = sql("SELECT slip_id, order_id FROM SLIP_OF_PAYMENT ORDER BY slip_id DESC LIMIT 1")[0]
+        tokens = [csrf_token_in(browser.get("prove.php")[2]) for browser in (finance, second_finance)]
+        at_the_same_time(lambda: finance.review_slip(slip_now[0], "approve", token=tokens[0]),
+                         lambda: second_finance.review_slip(slip_now[0], "reject", token=tokens[1]))
+        outcome = sql(f"SELECT (SELECT status FROM ORDERS WHERE order_id={slip_now[1]}), "
+                      f"(SELECT COUNT(*) FROM CONFIRM_SLIP WHERE slip_id={slip_now[0]}), "
+                      f"(SELECT COUNT(*) FROM SUMMARY_ACCOUNT S JOIN CONFIRM_SLIP C USING (confirm_id) WHERE C.slip_id={slip_now[0]})")
+        if outcome not in ([["Complete", "1", "1"]], [["Fail", "0", "0"]]):
+            wrong_rounds.append((round_number, outcome))
+    check("approving and rejecting one slip at the same moment leaves one clear result", not wrong_rounds, wrong_rounds)
+
+    # The same customer sends two slips for one unpaid order together, as a
+    # double click on "Upload" would. They use two sessions, because the
+    # server handles one session's requests one after the other.
+    twin = Browser("the customer in a second window")
+    twin.login("customer@example.com", "demo1234")
+    wrong_rounds = []
+    for round_number in range(4):
+        customer.book(tomorrow, kids=1)
+        unpaid = sql("SELECT order_id FROM ORDERS WHERE user_id=1 ORDER BY order_id DESC LIMIT 1")[0][0]
+        for browser in (customer, twin):
+            browser.post("uploadslip_back.php", {"order_id": unpaid, "cf": ""})
+        files_before = uploaded_files()
+        answers = at_the_same_time(lambda: customer.post("uploadslip_back.php", {"submit": "Upload"}, files=upload("a.png", picture)),
+                                   lambda: twin.post("uploadslip_back.php", {"submit": "Upload"}, files=upload("b.png", picture)))
+        outcome = sql(f"SELECT (SELECT COUNT(*) FROM SLIP_OF_PAYMENT WHERE order_id={unpaid}), (SELECT status FROM ORDERS WHERE order_id={unpaid})")
+        kept = len(uploaded_files() - files_before)
+        refused = sorted("orderNotUnpaid" in answer[1] for answer in answers)
+        if outcome != [["1", "In_progress"]] or kept != 1 or refused != [False, True]:
+            wrong_rounds.append((round_number, outcome, kept, [answer[:2] for answer in answers]))
+    check("two slips sent for one order at the same moment leave one slip and one picture", not wrong_rounds, wrong_rounds)
+
+    # Two customers book at the same moment, several times over. Each must be
+    # sent on to the order that is really theirs. As above, this shows the
+    # result is right; it cannot force the two requests to collide.
+    second_customer = Browser("second customer")
+    second_customer.login("pat@example.com", "s3cret!pw")
+    second_customer_id = sql("SELECT user_id FROM USER WHERE email='pat@example.com'")[0][0]
+    mixed_up = []
+    for _ in range(6):
+        answers = at_the_same_time(lambda: customer.book(tomorrow, kids=1), lambda: second_customer.book(tomorrow, adults=1))
+        for answer, owner in zip(answers, ("1", second_customer_id)):
+            booked = answer[1].rsplit("&", 1)[-1]         # the redirect ends in "&<order number>"
+            if not booked.isdigit() or sql(f"SELECT user_id FROM ORDERS WHERE order_id={booked}") != [[owner]]:
+                mixed_up.append((owner, answer[1]))
+    check("customers who book at the same moment each get their own order number", not mixed_up, mixed_up)
 
     status, _, body = customer.get("Profile&QR_Code.php")
     check("customer's history page shows the QR code image", qr_file in body)
