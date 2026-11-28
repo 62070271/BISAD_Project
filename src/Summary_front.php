@@ -1,10 +1,13 @@
+<?php
+require_once('auth.php');
+require_role('Financial');
+?>
 <!DOCTYPE html>
 <html lang="en">
 
 <head>
     <?php
     ob_start();
-    session_start();
     include('dbserver.php');
     require('function.php');
     ?>
@@ -40,21 +43,8 @@
 
 <body>
     <?php
-    if (isset($_GET['logout'])) {
-        session_destroy();
-        unset($_SESSION['email']);
-        header("Location: logIn_front.php");
-    }
-    if (isset($_SESSION['email'])) {
-        if ($_SESSION['user_type'] == 'Customer') {
-            header("Location: index.php?status=loggedIn.php");
-        }
-        if ($_SESSION['user_type'] == 'Reception') {
-            header("Location: scanner.php?status=loggedIn.php");
-        }
-        $user_name = $_SESSION['user_name'];
-        $user_image = $_SESSION['user_image'];
-    }
+    $user_name = $_SESSION['user_name'];
+    $user_image = $_SESSION['user_image'];
     ?>
     <div>
         <nav class="navbar navbar-expand-lg navbar-dark sticky-top" style="background-color: #395902;">

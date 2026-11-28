@@ -1,5 +1,5 @@
 <?php
-    session_start();
+    require_once('auth.php');
     include('dbserver.php');
     if(isset($_POST['submit'])) {
         $email = mysqli_real_escape_string($db_con, $_POST['email']) ;
@@ -18,7 +18,11 @@
         $result = mysqli_query($db_con, $sql);
 
         if (mysqli_num_rows($result) == 1) {
-            
+
+            // Give the session a new id at login, so an id that was known
+            // before logging in cannot be used to take over the account.
+            session_regenerate_id(true);
+
             while ($row = mysqli_fetch_assoc($result)) {
                 // echo "<script>alert('" . $row['first_name'] . "')</script>";
                 $_SESSION['email'] = $row['email'];
@@ -30,7 +34,7 @@
             
             
             $_SESSION['success'] = "You are now logged in.";
-            header("Location: index.php?status=loggedIn");
+            redirect_to("index.php?status=loggedIn");
             // if (isset($_SESSION['type_user']) == 'Customer') {
             //     header("Location: index.php?status=loggedIn");
             // }
@@ -41,7 +45,7 @@
         }
         else {
             // $_SESSION['error'] = "";
-            header("Location: logIn_front.php?error=Wrongemailorpassword!");
+            redirect_to("logIn_front.php?error=Wrongemailorpassword!");
         }
     }
     else {

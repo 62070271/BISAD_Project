@@ -1,19 +1,8 @@
 <?php
+require_once('auth.php');
+allow_guests_and_role('Customer');
 ob_start();
-session_start();
-if (isset($_GET['logout'])) {
-    session_destroy();
-    unset($_SESSION['email']);
-    header("Location: logIn_front.php");
-}
-if (isset($_SESSION['email'])) {
-    if ($_SESSION['user_type'] == 'Financial') {
-        header("Location: prove.php?status=loggedIn.php");
-    }
-    if ($_SESSION['user_type'] == 'Reception') {
-        echo '<script>alert("yess")</script>';
-        header("Location: scanner.php?status=loggedIn.php");
-    }
+if (is_logged_in()) {
     $user_name = $_SESSION['user_name'];
     $user_image = $_SESSION['user_image'];
 }

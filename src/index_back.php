@@ -1,5 +1,11 @@
 <?php
-session_start();
+require_once('auth.php');
+// Booking is for logged-in customers. Visitors are sent to log in first,
+// with the same message the date picker used to show them.
+if (!is_logged_in()) {
+    redirect_to("logIn_front.php?error=Please login before booking the ticket!");
+}
+require_role('Customer');
 include('dbserver.php');
 require_once('function.php');
 

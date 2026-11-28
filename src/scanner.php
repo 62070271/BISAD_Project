@@ -1,22 +1,8 @@
 <?php
-if (isset($_GET['logout'])) {
-  session_destroy();
-  unset($_SESSION['email']);
-  header("Location: logIn_front.php");
-}
-if (isset($_SESSION['email'])) {
-  if ($_SESSION['user_type'] == 'Customer') {
-    header("Location: index.php?status=loggedIn.php");
-  }
-  if ($_SESSION['user_type'] == 'Financial') {
-    header("Location: prove.php?status=loggedIn.php");
-  }
-  $user_name = $_SESSION['user_name'];
-  $user_image = $_SESSION['user_image'];
-}
-?>
-<?php
-session_start();
+require_once('auth.php');
+require_role('Reception');
+$user_name = $_SESSION['user_name'];
+$user_image = $_SESSION['user_image'];
 ?>
 <!DOCTYPE html>
 <html>
