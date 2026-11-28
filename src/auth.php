@@ -9,6 +9,17 @@
         session_start();
     }
 
+    // Make a value safe to print into a page: as text between tags, or inside
+    // a quoted attribute such as value="...".
+    //
+    // It replaces the five characters HTML treats specially (< > & " ') with
+    // harmless codes. Text that a user typed is then shown as text and can
+    // never become a tag or a script (this attack is called XSS).
+    // Wrap every value a page prints in it, for example:  echo h($name);
+    function h($value) {
+        return htmlspecialchars((string) $value, ENT_QUOTES, 'UTF-8');
+    }
+
     // True when someone has logged in during this session.
     function is_logged_in() {
         return isset($_SESSION['email']);

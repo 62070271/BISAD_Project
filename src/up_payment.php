@@ -94,7 +94,7 @@ require_role('Customer');
             <!-- dropdown -->
             <div class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle text-dark rounded-pill" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="background-color: #FBB03B;">
-                    <img src='user_images/<?php echo $_SESSION["user_image"] ?>' alt='' width='25' height='25' class='d-inline-block align-text-top rounded-circle'>&nbsp<?php echo $_SESSION['user_name'] . ' '; ?>
+                    <img src='user_images/<?php echo h($_SESSION["user_image"]) ?>' alt='' width='25' height='25' class='d-inline-block align-text-top rounded-circle'>&nbsp<?php echo h($_SESSION['user_name']) . ' '; ?>
                 </a>
                 <ul class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="navbarDropdown">
                     <li><a class="dropdown-item" href="Profile&QR_Code.php">Profile & QR Code</a></li>
@@ -151,10 +151,10 @@ require_role('Customer');
                                         <th scope="row">
                                             <h5>บัตรเด็ก</h5>
                                         </th>
-                                        <td><?php echo $_SESSION['card_price_1'] ?></td>
+                                        <td><?php echo h($_SESSION['card_price_1']) ?></td>
                                         <td>x</td>
-                                        <td><?php echo $_SESSION['$num_type_1'] ?></td>
-                                        <td>:&nbsp;<?php echo $_SESSION['sum_type_1'] ?></td>
+                                        <td><?php echo h($_SESSION['$num_type_1']) ?></td>
+                                        <td>:&nbsp;<?php echo h($_SESSION['sum_type_1']) ?></td>
                                     </tr>
                                 <?php $_SESSION['sum_price'] = $_SESSION['sum_price'] + (int)$_SESSION['sum_type_1'];
                                     $_SESSION['total_quantity'] = $_SESSION['total_quantity'] + (int)$_SESSION['$num_type_1'];
@@ -166,10 +166,10 @@ require_role('Customer');
                                         <th scope="row">
                                             <h5>บัตรผู้ใหญ่</h5>
                                         </th>
-                                        <td><?php echo $_SESSION['card_price_2'] ?></td>
+                                        <td><?php echo h($_SESSION['card_price_2']) ?></td>
                                         <td>x</td>
-                                        <td><?php echo $_SESSION['$num_type_2'] ?></td>
-                                        <td>:&nbsp;<?php echo $_SESSION['sum_type_2'] ?></td>
+                                        <td><?php echo h($_SESSION['$num_type_2']) ?></td>
+                                        <td>:&nbsp;<?php echo h($_SESSION['sum_type_2']) ?></td>
                                     </tr>
                                 <?php $_SESSION['sum_price'] = $_SESSION['sum_price'] + (int)$_SESSION['sum_type_2'];
                                     $_SESSION['total_quantity'] = $_SESSION['total_quantity'] + (int)$_SESSION['$num_type_2'];
@@ -181,10 +181,10 @@ require_role('Customer');
                                         <th scope="row">
                                             <h5>Foreigner: Kid (บัตรเด็ก: ชาวต่างชาติ)</h5>
                                         </th>
-                                        <td class="w-10"> <?php echo $_SESSION['card_price_3'] ?> </td>
+                                        <td class="w-10"> <?php echo h($_SESSION['card_price_3']) ?> </td>
                                         <td>x</td>
-                                        <td><?php echo $_SESSION['$num_type_3'] ?> </td>
-                                        <td>:&nbsp;<?php echo $_SESSION['sum_type_3'] ?> </td>
+                                        <td><?php echo h($_SESSION['$num_type_3']) ?> </td>
+                                        <td>:&nbsp;<?php echo h($_SESSION['sum_type_3']) ?> </td>
                                     </tr>
                                 <?php $_SESSION['sum_price'] = $_SESSION['sum_price'] + (int)$_SESSION['sum_type_3'];
                                     $_SESSION['total_quantity'] = $_SESSION['total_quantity'] + (int)$_SESSION['$num_type_3'];
@@ -196,10 +196,10 @@ require_role('Customer');
                                         <th scope="row">
                                             <h5>Foreigner: Adult (บัตรผูัใหญ่: ชาวต่างชาติ)</h5>
                                         </th>
-                                        <td><?php echo $_SESSION['card_price_4'] ?></td>
+                                        <td><?php echo h($_SESSION['card_price_4']) ?></td>
                                         <td>x</td>
-                                        <td><?php echo $_SESSION['$num_type_4'] ?></td>
-                                        <td>:&nbsp;<?php echo $_SESSION['sum_type_4'] ?></td>
+                                        <td><?php echo h($_SESSION['$num_type_4']) ?></td>
+                                        <td>:&nbsp;<?php echo h($_SESSION['sum_type_4']) ?></td>
                                     </tr>
                                 <?php $_SESSION['sum_price'] = $_SESSION['sum_price'] + (int)$_SESSION['sum_type_4'];
                                     $_SESSION['total_quantity'] = $_SESSION['total_quantity'] + (int)$_SESSION['$num_type_4'];
@@ -214,7 +214,7 @@ require_role('Customer');
                         <h4 style="color:#395902;" class='pr-3 mr-5 rammeto'>Total price and vat 7%</h4>
                     </div>
                     <div class="col-3 text-center mb-4">
-                        <h4><?php echo (float)$_SESSION['sum_price_vat'] . " THB"; ?></h4>
+                        <h4><?php echo h((float)$_SESSION['sum_price_vat']) . " THB"; ?></h4>
                     </div>
                 </div>
                 <div class='row mt-4'>

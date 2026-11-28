@@ -78,7 +78,7 @@ ob_start();
             <!-- dropdown -->
             <div class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle text-dark rounded-pill" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="background-color: #FBB03B;">
-                    <img src='user_images/<?php echo $_SESSION["user_image"] ?>' alt='' width='25' height='25' class='d-inline-block align-text-top rounded-circle'>&nbsp<?php echo $_SESSION['user_name'] . ' '; ?>
+                    <img src='user_images/<?php echo h($_SESSION["user_image"]) ?>' alt='' width='25' height='25' class='d-inline-block align-text-top rounded-circle'>&nbsp<?php echo h($_SESSION['user_name']) . ' '; ?>
                 </a>
                 <ul class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="navbarDropdown">
                     <li><a class="dropdown-item" href="Profile&QR_Code.php">Profile & QR Code</a></li>
@@ -102,12 +102,12 @@ ob_start();
                     <div class="card-body">
                         <form action='' method='POST' onsubmit='' name='edit' enctype='multipart/form-data'>
 
-                            <img id="previewImg" src="user_images/<?php echo $img ?>" width='200' name='pic' height='200' style='margin-left: auto; display: block; margin-right: auto; border-radius: 50%;'>
+                            <img id="previewImg" src="user_images/<?php echo h($img) ?>" width='200' name='pic' height='200' style='margin-left: auto; display: block; margin-right: auto; border-radius: 50%;'>
                             <br><br>
 
                             <label class="form-label">Upload Profile Picture: </label><br>
                             <input onchange="previewFile(this)" class="form-control" type="file" name="user_img" require accept="image/*">
-                            <input type="file" class="form-control" type='text' name='user_currentimg' value='<?php echo $img ?>' style='display:none;'>
+                            <input type="file" class="form-control" type='text' name='user_currentimg' value='<?php echo h($img) ?>' style='display:none;'>
                             <br>
 
                             <!-- Preview image before submit -->
@@ -128,19 +128,19 @@ ob_start();
                             </script>
 
                             <label class="form-label">First Name: </label><br>
-                            <input class="form-control" type='text' name='fname' value='<?php echo $fname ?>'>
+                            <input class="form-control" type='text' name='fname' value='<?php echo h($fname) ?>'>
                             <br>
 
                             <label class="form-label">Last Name: </label><br>
-                            <input class="form-control" type='text' name='lname' value='<?php echo $lname ?>'>
+                            <input class="form-control" type='text' name='lname' value='<?php echo h($lname) ?>'>
                             <br>
-                            <label class="text-center mb-1 form-label">Year Of Birth:&nbsp<?php echo $year ?></label><br><br>
+                            <label class="text-center mb-1 form-label">Year Of Birth:&nbsp<?php echo h($year) ?></label><br><br>
                             <label class="form-label">Telephone Number: </label><br>
-                            <input class="form-control" type='text' name='tel' value='<?php echo $tel ?>'>
+                            <input class="form-control" type='text' name='tel' value='<?php echo h($tel) ?>'>
                             <br>
 
                             <label class="form-label">E-mail: </label><br>
-                            <input class="form-control" type='text' name='mail' value='<?php echo $mail ?>' disabled>
+                            <input class="form-control" type='text' name='mail' value='<?php echo h($mail) ?>' disabled>
                             <br>
 
                             <label class="form-label">New Password: </label><br>

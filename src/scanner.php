@@ -39,7 +39,7 @@ $user_image = $_SESSION['user_image'];
       <!-- dropdown -->
       <div class="nav-item dropdown">
         <a class="nav-link dropdown-toggle text-dark rounded-pill" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="background-color: #FBB03B;">
-          <img src='user_images/<?php echo $_SESSION["user_image"] ?>' alt='' width='25' height='25' class='d-inline-block align-text-top rounded-circle'>&nbsp<?php echo $_SESSION['user_name'] . ' '; ?>
+          <img src='user_images/<?php echo h($_SESSION["user_image"]) ?>' alt='' width='25' height='25' class='d-inline-block align-text-top rounded-circle'>&nbsp<?php echo h($_SESSION['user_name']) . ' '; ?>
         </a>
         <ul class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="navbarDropdown">
           <li><a class="dropdown-item" href="index.php?logout=1">Log out</a></li>
@@ -168,10 +168,12 @@ $user_image = $_SESSION['user_image'];
 
       spldata = content.split(",");
       document.getElementById("saccount").value = spldata[0];
-      document.getElementById("sfirstname").innerHTML = spldata[1];
-      document.getElementById("slastname").innerHTML = spldata[2];
+      // textContent shows the scanned text as plain text. innerHTML would let
+      // a name such as "<img onerror=...>" from a QR code run as HTML here.
+      document.getElementById("sfirstname").textContent = spldata[1];
+      document.getElementById("slastname").textContent = spldata[2];
       document.getElementById("sbook").value = spldata[3];
-      document.getElementById("squan").innerHTML = spldata[4];
+      document.getElementById("squan").textContent = spldata[4];
 
       document.getElementById("pscan").innerHTML = '<p class="text-primary">Scan Success!</p>';
 

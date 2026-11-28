@@ -99,7 +99,7 @@ if ($check_row > 0) {
             <!-- dropdown -->
             <div class="nav-item dropdown">
                 <a class="nav-link dropdown-toggle text-dark rounded-pill" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="background-color: #FBB03B;">
-                    <img src='user_images/<?php echo $_SESSION["user_image"] ?>' alt='' width='25' height='25' class='d-inline-block align-text-top rounded-circle'>&nbsp<?php echo $_SESSION['user_name'] . ' '; ?>
+                    <img src='user_images/<?php echo h($_SESSION["user_image"]) ?>' alt='' width='25' height='25' class='d-inline-block align-text-top rounded-circle'>&nbsp<?php echo h($_SESSION['user_name']) . ' '; ?>
                 </a>
                 <ul class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="navbarDropdown">
                     <li><a class="dropdown-item" href="Profile&QR_Code.php">Profile & QR Code</a></li>
@@ -122,17 +122,17 @@ if ($check_row > 0) {
                 <div class="card-body">
                     <div class='row'>
                         <div class='col-md-4 col-12 text-center'>
-                            <td><img src='user_images/<?php echo "$user_image" ?>' class='rounded' width='200px' height='200px' alt=''></td>
+                            <td><img src='user_images/<?php echo h($user_image) ?>' class='rounded' width='200px' height='200px' alt=''></td>
                         </div>
                         <div class='col-md-4 col-12'>
-                            <h5 class='mb-3 text-profile' style='line-height: 50px'><b>First Name:</b><?php echo " $fname" ?></h5>
-                            <h5 class='mb-3 text-profile' style='line-height: 50px'><b>Last Name:</b><?php echo " $lname" ?></h5>
-                            <h5 class='mb-3 text-profile' style='line-height: 50px'><b>Phone Number:</b><?php echo " $tel" ?></h5>
+                            <h5 class='mb-3 text-profile' style='line-height: 50px'><b>First Name:</b><?php echo " " . h($fname) ?></h5>
+                            <h5 class='mb-3 text-profile' style='line-height: 50px'><b>Last Name:</b><?php echo " " . h($lname) ?></h5>
+                            <h5 class='mb-3 text-profile' style='line-height: 50px'><b>Phone Number:</b><?php echo " " . h($tel) ?></h5>
                         </div>
                         <div class='col-md-4 col-12'>
-                            <h5 class='mb-3 text-profile' style='line-height: 50px'><b>E-mail:</b><?php echo " $mail" ?></h5>
-                            <h5 class='mb-3 text-profile' style='line-height: 50px'><b>Gender:</b><?php echo " $gender" ?></h5>
-                            <h5 class='mb-3 text-profile' style='line-height: 50px'><b>Year of Birth:</b><?php echo " $year" ?></h5>
+                            <h5 class='mb-3 text-profile' style='line-height: 50px'><b>E-mail:</b><?php echo " " . h($mail) ?></h5>
+                            <h5 class='mb-3 text-profile' style='line-height: 50px'><b>Gender:</b><?php echo " " . h($gender) ?></h5>
+                            <h5 class='mb-3 text-profile' style='line-height: 50px'><b>Year of Birth:</b><?php echo " " . h($year) ?></h5>
                         </div>
                     </div>
                 </div>
@@ -180,7 +180,7 @@ if ($check_row > 0) {
                                         <span class='text-primary' style='vertical-align: middle;'><b>อยู่ระหว่างการตรวจสอบ</b></span>
                                     <?php } elseif ($status == "Complete") { ?>
                                         <div class='d-flex justify-content-center align-items-center'>
-                                            <img src="qrcodes/<?php echo "$qr_code" ?> " width='160px' height='160px'>
+                                            <img src="qrcodes/<?php echo h($qr_code) ?> " width='160px' height='160px'>
                                         </div>
                                     <?php } else { ?>
                                         <span class='text-danger' style='vertical-align: middle;'><b>ยกเลิกการตรวจสอบ</b></span>
@@ -190,23 +190,23 @@ if ($check_row > 0) {
                                 </div>
                                 <div class="col-6" style="height: 176px;">
                                     <div class="card-body">
-                                        <h5 class="card-title">Order ID: <?php echo $order_id ?></h5>
+                                        <h5 class="card-title">Order ID: <?php echo h($order_id) ?></h5>
                                         <p class="card-text">
-                                            <b>Booking date:</b><br><?php echo "$booking_date" ?><br>
-                                            <b>Status:</b> <?php echo "$status" ?>
+                                            <b>Booking date:</b><br><?php echo h($booking_date) ?><br>
+                                            <b>Status:</b> <?php echo h($status) ?>
                                         </p>
                                         <?php if ($status == "Unpaid") { ?>
                                             <div class="d-flex justify-content-center align-items-center">
-                                                <button type='button' class='btn btn-warning ' data-bs-toggle='modal' data-bs-target='#QR_Modal_<?= $order_id ?>'>
+                                                <button type='button' class='btn btn-warning ' data-bs-toggle='modal' data-bs-target='#QR_Modal_<?= h($order_id) ?>'>
                                                     <span>Purchase</span>
                                                 </button><br>
                                             </div>
                                             <!-- QR Modal -->
-                                            <div class="modal fade" id="QR_Modal_<?= $order_id ?>" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                            <div class="modal fade" id="QR_Modal_<?= h($order_id) ?>" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                                 <div class="modal-dialog modal-dialog-centered">
                                                     <div class="modal-content ">
                                                         <div class="modal-header ">
-                                                            <h5 class="modal-title " id="exampleModalLabel">Order ID: <?php echo $order_id ?></h5><br>
+                                                            <h5 class="modal-title " id="exampleModalLabel">Order ID: <?php echo h($order_id) ?></h5><br>
                                                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                                         </div>
                                                         <div class="modal-body">
@@ -238,9 +238,9 @@ if ($check_row > 0) {
                                                                                 $ticket_quantity_price = $row['quantity'] * $row['price'];
                                                                             ?>
                                                                                 <tr>
-                                                                                    <td><?php echo "$ticket_type" ?></td>
-                                                                                    <td class="text-center"><?php echo "$ticket_quantity" ?> </td>
-                                                                                    <td class="text-center"><?php echo "$ticket_quantity_price" ?> </td>
+                                                                                    <td><?php echo h($ticket_type) ?></td>
+                                                                                    <td class="text-center"><?php echo h($ticket_quantity) ?> </td>
+                                                                                    <td class="text-center"><?php echo h($ticket_quantity_price) ?> </td>
                                                                                 </tr>
                                                                             <?php
                                                                             }
@@ -248,24 +248,24 @@ if ($check_row > 0) {
                                                                         </tbody>
                                                                         <tfoot>
                                                                             <th style="font-size:small;">Total price+vat 7%</th>
-                                                                            <th class="text-center"><?php echo $total_quantity ?></th>
-                                                                            <th class="text-center"><?php echo number_format($total_price_and_vat, 2, '.', '') ?></th>
+                                                                            <th class="text-center"><?php echo h($total_quantity) ?></th>
+                                                                            <th class="text-center"><?php echo h(number_format($total_price_and_vat, 2, '.', '')) ?></th>
                                                                         </tfoot>
                                                                     </table>
                                                                 </div>
-                                                                <span class="d-flex justify-content-center align-items-center mb-8"><b>Booking date: </b>&nbsp;<?php echo $booking_date ?></span>
+                                                                <span class="d-flex justify-content-center align-items-center mb-8"><b>Booking date: </b>&nbsp;<?php echo h($booking_date) ?></span>
                                                             </div>
                                                         </div>
                                                         <div class="modal-footer <div d-flex justify-content-center align-items-center">
                                                             <!-- Submit to set Status to Fail -->
                                                             <form action="Profile&QR_Code.php" method="POST">
-                                                                <input type="hidden" name="order_id" value="<?php echo $order_id ?>">
+                                                                <input type="hidden" name="order_id" value="<?php echo h($order_id) ?>">
                                                                 <button name="cp" type='submit' class="btn btn-danger rammeto">Cancle Purchase</button>
                                                             </form>
 
                                                             <!-- Submit to the Upload Slip page -->
                                                             <form action="uploadslip_back.php" method="POST">
-                                                                <input type="hidden" name="order_id" value="<?php echo $order_id ?>">
+                                                                <input type="hidden" name="order_id" value="<?php echo h($order_id) ?>">
                                                                 <button name="cf" type='submit' class='btn btn-primary rammeto'>Confirm Purchase</button>
                                                             </form>
                                                         </div>
@@ -278,19 +278,19 @@ if ($check_row > 0) {
                                             <p class='text-danger text-center' style='vertical-align: middle;'><b>Cancelled</b></p>
                                         <?php } elseif ($status == "Complete") { ?>
                                             <div class="d-flex justify-content-center align-items-center">
-                                                <button type='button' class='btn btn-primary' data-bs-toggle='modal' data-bs-target='#QR_Modal_<?= $order_id ?>' style="float: right;">View Details</button>
+                                                <button type='button' class='btn btn-primary' data-bs-toggle='modal' data-bs-target='#QR_Modal_<?= h($order_id) ?>' style="float: right;">View Details</button>
                                             </div>
                                             <!-- QR Modal -->
-                                            <div class="modal fade" id="QR_Modal_<?= $order_id ?>" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
+                                            <div class="modal fade" id="QR_Modal_<?= h($order_id) ?>" tabindex="-1" aria-labelledby="exampleModalLabel" aria-hidden="true">
                                                 <div class="modal-dialog modal-dialog-centered">
                                                     <div class="modal-content ">
                                                         <div class="modal-header ">
-                                                            <h5 class="modal-title " id="exampleModalLabel">Order ID: <?php echo $order_id ?></h5>
+                                                            <h5 class="modal-title " id="exampleModalLabel">Order ID: <?php echo h($order_id) ?></h5>
                                                             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                                                         </div>
                                                         <div class="modal-body text-center">
 
-                                                            <img src='qrcodes/<?php echo $qr_code ?>' width='250px' height='250px' alt=''>
+                                                            <img src='qrcodes/<?php echo h($qr_code) ?>' width='250px' height='250px' alt=''>
                                                             <div class='modal-body'>
                                                                 <div class="table-responsive">
                                                                     <table class="table">
@@ -310,8 +310,8 @@ if ($check_row > 0) {
                                                                                 $ticket_quantity = $row['quantity'];
                                                                             ?>
                                                                                 <tr>
-                                                                                    <td><?php echo "$ticket_type" ?></td>
-                                                                                    <td class="text-center"><?php echo "$ticket_quantity" ?> </td>
+                                                                                    <td><?php echo h($ticket_type) ?></td>
+                                                                                    <td class="text-center"><?php echo h($ticket_quantity) ?> </td>
                                                                                 </tr>
                                                                             <?php
                                                                             }
@@ -319,11 +319,11 @@ if ($check_row > 0) {
                                                                         </tbody>
                                                                         <tfoot>
                                                                             <th>Total Quantity</th>
-                                                                            <th class="text-center"><?php echo $total_quantity ?></th>
+                                                                            <th class="text-center"><?php echo h($total_quantity) ?></th>
                                                                         </tfoot>
                                                                     </table>
                                                                 </div>
-                                                                <span class="d-flex justify-content-center align-items-center mb-8"><b>Booking date: </b>&nbsp;<?php echo $booking_date ?></span>
+                                                                <span class="d-flex justify-content-center align-items-center mb-8"><b>Booking date: </b>&nbsp;<?php echo h($booking_date) ?></span>
                                                             </div>
 
                                                         </div>

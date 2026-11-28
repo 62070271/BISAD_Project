@@ -133,7 +133,7 @@ if (isset($_GET['msg'])) {
                 <!-- dropdown -->
                 <div class="nav-item dropdown">
                     <a class="nav-link dropdown-toggle text-dark rounded-pill" href="#" id="navbarDropdown" role="button" data-bs-toggle="dropdown" aria-expanded="false" style="background-color: #FBB03B;">
-                    <img src='user_images/<?php echo $_SESSION["user_image"] ?>' alt='' width='25' height='25' class='d-inline-block align-text-top rounded-circle'>&nbsp<?php echo $_SESSION['user_name'] . ' '; ?>
+                    <img src='user_images/<?php echo h($_SESSION["user_image"]) ?>' alt='' width='25' height='25' class='d-inline-block align-text-top rounded-circle'>&nbsp<?php echo h($_SESSION['user_name']) . ' '; ?>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-lg-end" aria-labelledby="navbarDropdown">
                         <li><a class="dropdown-item" href="Profile&QR_Code.php">Profile & QR Code</a></li>
@@ -240,8 +240,8 @@ if (isset($_GET['msg'])) {
                 echo '<style>.show_calendar {display: none;}</style>';
                 echo '<style>.num_book {display: inline;}</style>';
                 echo '<style>.textdate {display: inline;}</style>';
-                echo '<div class="col-5 pl-1 text-warning"><h1>วันที่เลือก : ' . $_SESSION['$date'] . '</h1></div>';
-                echo  '<div class="col-7 pr-5 text-warning"><h1>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspจำนวนบัตรที่ถูกจองไป : ' . $_SESSION['number_booking'] . '</h1></div>';
+                echo '<div class="col-5 pl-1 text-warning"><h1>วันที่เลือก : ' . h($_SESSION['$date']) . '</h1></div>';
+                echo  '<div class="col-7 pr-5 text-warning"><h1>&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbsp&nbspจำนวนบัตรที่ถูกจองไป : ' . h($_SESSION['number_booking']) . '</h1></div>';
             } else {
                 echo '<style>.homepage_name1 {display: inline;}</style>';
                 echo '<style>.homepage_name2 {display: none;}</style>';
@@ -333,13 +333,13 @@ if (isset($_GET['msg'])) {
                                         <h5 style="color:#395902;">บัตรเด็ก</h5>
                                         <div class='box-detail'>
                                             <p>
-                                                <?php echo  $_SESSION['card_detail_1'] ?>
+                                                <?php echo  h($_SESSION['card_detail_1']) ?>
                                             </p>
                                         </div>
                                     </div>
                                     <div class="col-price" style="width: 20%;">
                                         <h5>&nbsp&nbspTHB&nbsp
-                                            <?php echo $_SESSION['card_price_1'] ?>
+                                            <?php echo h($_SESSION['card_price_1']) ?>
                                         </h5>
                                     </div>
                                     <div class="col-price" style="width: 10%;">
@@ -354,13 +354,13 @@ if (isset($_GET['msg'])) {
                                         <h5 style="color:#395902;">บัตรผู้ใหญ่</h5>
                                         <div class='box-detail'>
                                             <p>
-                                                <?php echo  $_SESSION['card_detail_2'] ?>
+                                                <?php echo  h($_SESSION['card_detail_2']) ?>
                                             </p>
                                         </div>
                                     </div>
                                     <div class="col-price" style="width: 20%;">
                                         <h5>&nbsp&nbspTHB&nbsp
-                                            <?php echo $_SESSION['card_price_2'] ?>
+                                            <?php echo h($_SESSION['card_price_2']) ?>
                                         </h5>
                                     </div>
                                     <div class="col-price" style="width: 10%;">
@@ -375,13 +375,13 @@ if (isset($_GET['msg'])) {
                                         <h5 style="color:#395902;">Foreigner: Kid <br>(บัตรเด็ก: ชาวต่างชาติ)</h5>
                                         <div class='box-detail'>
                                             <p>
-                                                <?php echo  $_SESSION['card_detail_3'] ?>
+                                                <?php echo  h($_SESSION['card_detail_3']) ?>
                                             </p>
                                         </div>
                                     </div>
                                     <div class="col-price" style="width: 20%;">
                                         <h5>&nbsp&nbspTHB&nbsp
-                                            <?php echo $_SESSION['card_price_3'] ?>
+                                            <?php echo h($_SESSION['card_price_3']) ?>
                                         </h5>
                                     </div>
                                     <div class="col-price" style="width: 10%;">
@@ -397,13 +397,13 @@ if (isset($_GET['msg'])) {
                                             ชาวต่างชาติ)</h5>
                                         <div class='box-detail'>
                                             <p>
-                                                <?php echo  $_SESSION['card_detail_4'] ?>
+                                                <?php echo  h($_SESSION['card_detail_4']) ?>
                                             </p>
                                         </div>
                                     </div>
                                     <div class="col-price" style="width: 20%;">
                                         <h5>&nbsp&nbspTHB&nbsp
-                                            <?php echo $_SESSION['card_price_4'] ?>
+                                            <?php echo h($_SESSION['card_price_4']) ?>
                                         </h5>
                                     </div>
                                     <div class="col-price" style="width: 10%;">
