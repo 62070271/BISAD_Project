@@ -49,6 +49,46 @@
     }
 
 
+    // Save an uploaded picture into $folder (for example "images/") and return
+    // the new file name. Returns false when no file was sent, the file is
+    // bigger than 10 MB, or it is not a JPEG, PNG, GIF or WebP picture.
+    //
+    // The type is read from the file's own contents with getimagesize(). The
+    // name and type that arrive with the upload are chosen by the sender, so a
+    // script can be sent as "slip.png" or as "slip.php" with type image/png.
+    // The saved file gets an extension that matches its real type, which means
+    // the web server will never run an upload as PHP.
+    function save_uploaded_image($file, $folder) {
+      $max_bytes = 10 * 1024 * 1024;
+      $extensions = [
+        IMAGETYPE_JPEG => '.jpg',
+        IMAGETYPE_PNG  => '.png',
+        IMAGETYPE_GIF  => '.gif',
+        IMAGETYPE_WEBP => '.webp',
+      ];
+
+      if (!is_array($file) || !isset($file['error']) || $file['error'] !== UPLOAD_ERR_OK) {
+        return false;
+      }
+      if (!is_uploaded_file($file['tmp_name']) || $file['size'] > $max_bytes) {
+        return false;
+      }
+
+      // getimagesize() returns false for anything that is not a picture.
+      $image_info = @getimagesize($file['tmp_name']);
+      if ($image_info === false || !isset($extensions[$image_info[2]])) {
+        return false;
+      }
+
+      date_default_timezone_set('Asia/Bangkok');
+      $new_name = date("Ymd") . mt_rand() . $extensions[$image_info[2]];
+      if (!move_uploaded_file($file['tmp_name'], $folder . $new_name)) {
+        return false;
+      }
+      return $new_name;
+    }
+
+
     // True when the order belongs to the logged-in customer.
     // Call this before acting on an order id that came from the browser,
     // because anyone can change the id in a request.

@@ -4,8 +4,10 @@
 # Files created while the app runs: payment slips, profile pictures, ticket QR codes
 /src/images/*
 !/src/images/.gitkeep
+!/src/images/.htaccess
 /src/user_images/*
 !/src/user_images/user_default.png
+!/src/user_images/.htaccess
 /src/qrcodes/*
 !/src/qrcodes/MEI_QR.png
 /src/phpqrcode/*-errors.txt

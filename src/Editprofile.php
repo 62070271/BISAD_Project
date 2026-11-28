@@ -228,29 +228,18 @@ ob_start();
         $current_img = $_POST['user_currentimg'];
 
         // NEW USER IMG (POST METHOD)
-        $new_img = $_FILES['user_img']['name'];
+        $new_img = isset($_FILES['user_img']['name']) ? $_FILES['user_img']['name'] : '';
 
         // HAVE NEW USER IMG
         if ($new_img != "") {
 
-            // PATH FOR CONTAIN USER IMG FILES
-            $path = "user_images/";
-
-            // CUT IMG NAME KEEP ONLY FILE LAST NAME (PGN, JPG, ...)
-            $type = strrchr($_FILES['user_img']['name'], '.');
-
-            // SET DATE 
-            date_default_timezone_set('Asia/Bangkok');
-            $date = date("Ymd");
-
-            // RANDOM NUMBER
-            $numrand = (mt_rand());
-            // SET NEW IMG NAME
-            $user_image =  $date . $numrand . $type;
-            $pathCopy = $path . $user_image;
-            $pathLink = 'user_images/' . $user_image;
-            // KEEP IMG FILE TO FLODER
-            move_uploaded_file($_FILES['user_img']['tmp_name'], $pathCopy);
+            // save_uploaded_image() checks that the file really is a picture
+            // and chooses the file name. It returns false for anything else.
+            $user_image = save_uploaded_image($_FILES['user_img'], "user_images/");
+            if ($user_image === false) {
+                header("Location: Editprofile.php?error=invalidImage");
+                exit();
+            }
         }
         // HAVE NO NEW ING
         else {
@@ -329,6 +318,8 @@ ob_start();
             echo "<script>alert('Update Success!')</script>";
         } else if (($_GET["error"]) == "wrongTelephonenumber") {
             echo "<script>alert('The phone number should be 10 characters.')</script>";
+        } else if (($_GET["error"]) == "invalidImage") {
+            echo "<script>alert('Please upload a JPEG, PNG, GIF or WebP picture of up to 10 MB.')</script>";
         } else {
             echo "";
         }

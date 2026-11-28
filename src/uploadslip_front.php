@@ -1,6 +1,9 @@
 <?php
 require_once('auth.php');
 require_role('Customer');
+if (isset($_GET['error']) && $_GET['error'] == 'invalidFile') {
+    echo "<script>alert('Please upload a JPEG, PNG, GIF or WebP picture of up to 10 MB.')</script>";
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
