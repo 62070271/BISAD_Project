@@ -1,3 +1,7 @@
+<?php
+require_once('auth.php');
+require_role('Financial');
+?>
 <!DOCTYPE html>
 <html lang="en">
 <head>

@@ -1,5 +1,7 @@
 <?php
 
+require_once('auth.php');
+require_role('Customer');
 include('dbserver.php');
 require_once('function.php');
 
@@ -8,19 +10,6 @@ auto_update_order_stutus($db_con);
 // AUTO UPDATE QR CODE STATUS ---> Profile and QR Code
 auto_update_qr_status($db_con);
 
-session_start();
-if (!isset($_SESSION['email'])) {
-    header("Location: logIn_front.php");
-}
-if (isset($_SESSION['email'])) {
-    if ($_SESSION['user_type'] == 'Financial') {
-        header("Location: prove.php?status=loggedIn.php");
-    }
-    if ($_SESSION['user_type'] == 'Reception') {
-        echo '<script>alert("yess")</script>';
-        header("Location: scanner.php?status=loggedIn.php");
-    }
-}
 // Set Status to Fail
 if (isset($_POST['cp'])) {
     $order_id_set_status = $_POST['order_id'];

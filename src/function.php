@@ -1,6 +1,8 @@
-<!-- REGISTER -->
 <?php
+    require_once('auth.php');
     include('dbserver.php');
+
+    // REGISTER
     
     $result;
     function emtyInput($f_name, $l_name, $Tel, $email, $password, $Repassword, $yob) {
@@ -66,13 +68,15 @@
       $result = mysqli_query($db_con, $sql) or die ("Error in query: $sql " . mysqli_error($db_con));
 
       if($result) {
-        
-        session_start();
+
+        // The new user is logged in straight away, so start from a new
+        // session id (see logIn_back.php).
+        session_regenerate_id(true);
         $_SESSION['email'] = $email;
         $_SESSION['user_name'] = $f_name . ' ' . $l_name;
         $_SESSION['user_image'] = $user_imgdf;
         $_SESSION['user_type'] = $type;
-        header("Location: index.php?status=loggedIn");
+        redirect_to("index.php?status=loggedIn");
       }
       else{
         header("Location: reg_front.php?error=stmt_prepare_failed");

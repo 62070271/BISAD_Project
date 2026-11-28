@@ -1,3 +1,7 @@
+<?php
+require_once('auth.php');
+require_role('Customer');
+?>
 <!DOCTYPE html>
 <html lang="en">
 
@@ -20,23 +24,8 @@
     <!-- Font Rammetto -->
     <link href="https://fonts.googleapis.com/css2?family=Rammetto+One&display=swap" rel="stylesheet">
     <?php
-    session_start();
-    if (isset($_GET['logout'])) {
-        session_destroy();
-        unset($_SESSION['email']);
-        header("Location: logIn_front.php");
-    }
-    if (isset($_SESSION['email'])) {
-        if ($_SESSION['user_type'] == 'Financial') {
-            header("Location: prove.php?status=loggedIn.php");
-        }
-        if ($_SESSION['user_type'] == 'Reception') {
-            echo '<script>alert("yess")</script>';
-            header("Location: scanner.php?status=loggedIn.php");
-        }
-        $user_name = $_SESSION['user_name'];
-        $user_image = $_SESSION['user_image'];
-    }
+    $user_name = $_SESSION['user_name'];
+    $user_image = $_SESSION['user_image'];
     ?>
 
     <style>

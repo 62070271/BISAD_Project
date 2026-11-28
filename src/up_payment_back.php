@@ -1,5 +1,6 @@
 <?php
-session_start();
+require_once('auth.php');
+require_role('Customer');
 include('dbserver.php');
 
 /* back*/

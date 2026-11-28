@@ -4,7 +4,7 @@ A web app for booking and checking entrance tickets for a fictional zoo. Custome
 
 Group project for the course 06026112 Business System Analysis and Design (BISAD) at King Mongkut's Institute of Technology Ladkrabang (KMITL), built in April–May 2021. Instructor: Asst. Prof. Manop Phankokkruad, Ph.D.
 
-The app's user interface is partly in Thai. The code in `src/` keeps the features and logic it had in 2021 (see [Changes made after the course](#changes-made-after-the-course)); read [Known limitations](#known-limitations) before reusing any of it.
+The app's user interface is partly in Thai. Most of the code in `src/` is as it was written in 2021. Its known weaknesses are being fixed one at a time (see [Changes made after the course](#changes-made-after-the-course)); read [Known limitations](#known-limitations) before reusing any of it.
 
 ## Features
 
@@ -79,6 +79,7 @@ Bootstrap, Popper, Instascan and some jQuery versions are loaded from CDNs. pick
     ├── index.php           Home page and ticket booking
     ├── *_front.php         Pages with forms (log in, sign up, upload slip, summary)
     ├── *_back.php          Form handlers with no page of their own
+    ├── auth.php            Session start and access checks, included first by every page
     ├── function.php        Shared functions, such as QR code creation and status updates
     ├── dbserver.php        Database connection
     ├── config.example.php  Template for the database settings file
@@ -120,11 +121,12 @@ The demo accounts, the bank account number and the QR image on the payment page 
 
 ## Known limitations
 
-The code in `src/` keeps the logic it had in 2021, as a record of what we learned. It has weaknesses that make it unsuitable for a real system.
+Most of the code in `src/` is as it was written in 2021, as a record of what we learned. The weaknesses below have not been fixed yet, and they make it unsuitable for a real system.
 
 - **Passwords are stored as plain text.** They are not hashed.
 - **Most SQL statements are built by joining strings**, which makes them open to SQL injection. Only a few places escape their input with `mysqli_real_escape_string` first (log in, booking date and the scanner page), and only one uses a prepared statement: the duplicate-email check at sign-up.
-- **Staff pages do not fully check access.** Someone who is not logged in can open the slip review, summary and scanner pages, and slips are approved through GET links.
+- **Slips are approved and rejected through GET links**, with no protection against forged requests (CSRF).
+- **Orders are not checked for ownership.** A logged-in customer can cancel another customer's order, or upload a slip for it, by changing the order number in the request.
 - **Uploaded file types are not checked on the server**, for both slips and profile pictures.
 - **Data shown on the pages is not escaped**, which makes the pages open to XSS.
 - **The scanner page may no longer work.** It loads the Instascan library from rawgit.com, which has shut down, and the code always picks the device's second camera.
@@ -134,7 +136,15 @@ The code in `src/` keeps the logic it had in 2021, as a record of what we learne
 
 ## Changes made after the course
 
-The project as submitted for the course is at the tag `v1.0-coursework-2021`. The changes since then tidy the repository and replace sensitive data. The app's features and logic are unchanged.
+The project as submitted for the course is at the tag `v1.0-coursework-2021`.
+
+### Fixes
+
+- **Access control.** Every page now includes `src/auth.php` first and states which role may use it. Visitors who are not logged in can no longer open the slip review, summary and scanner pages or call the form handlers, and a user with the wrong role is sent to their own page. Redirects now stop the page from running any further, and the session id is renewed at log in and sign-up.
+
+### Repository tidy-up
+
+These changes tidy the repository and replace sensitive data. They do not change the app's features or logic.
 
 - Moved the app from the `TEST/` folder to `src/`.
 - Moved the database connection settings out of the code into `config.php`, which is not committed, and changed the default to a local database.
