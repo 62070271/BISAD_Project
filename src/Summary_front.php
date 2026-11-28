@@ -8,7 +8,7 @@ require_role('Financial');
 <head>
     <?php
     ob_start();
-    include('dbserver.php');
+    require_once('dbserver.php');
     require('function.php');
     ?>
 
@@ -89,16 +89,16 @@ require_role('Financial');
     $sql = "SELECT date_booking, SUM(income) AS income, SUM(count_of_sale_ticket) AS t_ticket, SUM(count_thai_kid_ticket) AS t_thkid, SUM(count_thai_adult_ticket) AS t_thad, SUM(count_foreigner_kid_ticket) AS t_frkid, SUM(count_foreigner_adult_ticket) AS t_frad
             FROM SUMMARY_ACCOUNT AS SA
             GROUP BY date_booking
-            HAVING date_booking LIKE '$date'
+            HAVING date_booking LIKE ?
             ";
-    $result = mysqli_query($db_con, $sql) or die("Error in query: $sql " . mysqli_error($db_con));
+    $result = db_query($db_con, $sql, 's', $date);
     $row = mysqli_fetch_assoc($result);
     $check_row1 = mysqli_num_rows($result);
 
     if ($check_row1 != 0) {
         $booking_date = $row['date_booking'];
         $totalQuantity = $row['t_ticket'];
-        $totalPrice = $row['income'];
+        $totalPrice = number_format($row['income'], 2, '.', '');
     } else {
         $booking_date = $date;
         $totalQuantity = 0;
@@ -247,10 +247,10 @@ require_role('Financial');
                                         $sql = "SELECT SUM(income) AS income, SUM(count_of_sale_ticket) AS t_ticket, SUM(count_thai_kid_ticket) AS t_thkid, SUM(count_thai_adult_ticket) AS t_thad, SUM(count_foreigner_kid_ticket) AS t_frkid, SUM(count_foreigner_adult_ticket) AS t_frad
                                                 FROM SUMMARY_ACCOUNT AS SA
                                                 GROUP BY date_booking
-                                                HAVING date_booking LIKE '$date'
+                                                HAVING date_booking LIKE ?
                                                 ";
 
-                                        $result = mysqli_query($db_con, $sql) or die("Error in query: $sql " . mysqli_error($db_con));
+                                        $result = db_query($db_con, $sql, 's', $date);
                                         $check_row = mysqli_num_rows($result);
 
                                         if ($check_row > 0) {

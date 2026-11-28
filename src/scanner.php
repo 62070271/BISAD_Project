@@ -97,13 +97,13 @@ $user_image = $_SESSION['user_image'];
 
           <p>
             <?php
-            include('dbserver.php');
+            require_once('dbserver.php');
 
             // sql to update a record
             if (isset($_POST['btaccept'])) {
-              $accidsql = intval(mysqli_real_escape_string($db_con, $_POST['saccount']));
-              $tkstatus = "SELECT qrcode_status FROM QR_CODE WHERE confirm_id=$accidsql";
-              $querystatus = mysqli_query($db_con, $tkstatus);
+              $accidsql = intval($_POST['saccount']);
+              $tkstatus = "SELECT qrcode_status FROM QR_CODE WHERE confirm_id=?";
+              $querystatus = db_query($db_con, $tkstatus, "i", $accidsql);
               $fetquestatus = mysqli_fetch_assoc($querystatus);
 
               date_default_timezone_set('Asia/Bangkok');
@@ -117,8 +117,8 @@ $user_image = $_SESSION['user_image'];
                   echo "alert('You came before the reserved date!');";
                   echo "</script>";
                 } elseif ($fetquestatus['qrcode_status'] == '1') {
-                  $sql = "UPDATE QR_CODE SET qrcode_status='0' WHERE confirm_id=$accidsql";
-                  mysqli_query($db_con, $sql);
+                  $sql = "UPDATE QR_CODE SET qrcode_status='0' WHERE confirm_id=?";
+                  db_query($db_con, $sql, "i", $accidsql);
                   echo "<script>";
                   echo "alert('Use QR-code success!');";
                   echo "</script>";

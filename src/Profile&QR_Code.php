@@ -2,7 +2,7 @@
 
 require_once('auth.php');
 require_role('Customer');
-include('dbserver.php');
+require_once('dbserver.php');
 require_once('function.php');
 
 // UPDATE ORDER STATUS BY DATE (IN FUNCTION FILE.)
@@ -12,17 +12,21 @@ auto_update_qr_status($db_con);
 
 // Set Status to Fail
 if (isset($_POST['cp'])) {
-    $order_id_set_status = $_POST['order_id'];
-    $set_status_fail = "UPDATE ORDERS SET status='Fail' WHERE order_id=$order_id_set_status";
-    $result2 = mysqli_query($db_con, $set_status_fail) or die("Error in query: $sql " . mysqli_error($db_con));
+    $order_id_set_status = isset($_POST['order_id']) ? $_POST['order_id'] : null;
+    // The order id comes from the browser, so only cancel it when it is
+    // this customer's own order.
+    if (customer_owns_order($db_con, $order_id_set_status)) {
+        $set_status_fail = "UPDATE ORDERS SET status='Fail' WHERE order_id= ?";
+        $result2 = db_query($db_con, $set_status_fail, 'i', $order_id_set_status);
+    }
     header("refresh: 0");
 }
 // Use the session Email
 $email = $_SESSION['email'];
 // Query Profile data by email 
-$sql = "SELECT * FROM USER WHERE email = '$email';";
+$sql = "SELECT * FROM USER WHERE email = ?;";
 
-$result = mysqli_query($db_con, $sql);
+$result = db_query($db_con, $sql, 's', $email);
 $check_row = mysqli_num_rows($result);
 
 if ($check_row > 0) {
@@ -141,8 +145,8 @@ if ($check_row > 0) {
         </div>
         <?php
         // Fetch Order details
-        $sql2 = "SELECT * FROM USER RIGHT JOIN ORDERS ON USER.user_id = ORDERS.user_id WHERE USER.user_id = '$id' ORDER BY ORDERS.order_id DESC;";
-        $result = mysqli_query($db_con, $sql2);
+        $sql2 = "SELECT * FROM USER RIGHT JOIN ORDERS ON USER.user_id = ORDERS.user_id WHERE USER.user_id = ? ORDER BY ORDERS.order_id DESC;";
+        $result = db_query($db_con, $sql2, 'i', $id);
         $check_row = mysqli_num_rows($result);
         ?>
         <div class="row">
@@ -158,8 +162,8 @@ if ($check_row > 0) {
                     $status = $row['status'];
                     // 
                     $sql3 = "SELECT * FROM SLIP_OF_PAYMENT, CONFIRM_SLIP, QR_CODE WHERE SLIP_OF_PAYMENT.order_id = 
-                    $order_id AND SLIP_OF_PAYMENT.slip_id = CONFIRM_SLIP.slip_id AND CONFIRM_SLIP.confirm_id = QR_CODE.confirm_id;";
-                    $result2 = mysqli_query($db_con, $sql3);
+                    ? AND SLIP_OF_PAYMENT.slip_id = CONFIRM_SLIP.slip_id AND CONFIRM_SLIP.confirm_id = QR_CODE.confirm_id;";
+                    $result2 = db_query($db_con, $sql3, 'i', $order_id);
                     $check_row2 = mysqli_num_rows($result2);
                     if ($check_row2 > 0) {
                         while ($row = mysqli_fetch_assoc($result2)) {
@@ -226,8 +230,8 @@ if ($check_row > 0) {
                                                                         </thead>
                                                                         <tbody>
                                                                             <?php
-                                                                            $q_ticket = "SELECT * FROM ORDER_TICKET JOIN TICKET ON ORDER_TICKET.ticket_id = TICKET.ticket_id WHERE ORDER_TICKET.order_id = '$order_id';";
-                                                                            $ticket_detail = mysqli_query($db_con, $q_ticket);
+                                                                            $q_ticket = "SELECT * FROM ORDER_TICKET JOIN TICKET ON ORDER_TICKET.ticket_id = TICKET.ticket_id WHERE ORDER_TICKET.order_id = ?;";
+                                                                            $ticket_detail = db_query($db_con, $q_ticket, 'i', $order_id);
                                                                             $check_row_ticket = mysqli_num_rows($ticket_detail);
                                                                             while ($row = mysqli_fetch_assoc($ticket_detail)) {
                                                                                 $ticket_type = $row['type'];
@@ -246,7 +250,7 @@ if ($check_row > 0) {
                                                                         <tfoot>
                                                                             <th style="font-size:small;">Total price+vat 7%</th>
                                                                             <th class="text-center"><?php echo $total_quantity ?></th>
-                                                                            <th class="text-center"><?php echo $total_price_and_vat ?></th>
+                                                                            <th class="text-center"><?php echo number_format($total_price_and_vat, 2, '.', '') ?></th>
                                                                         </tfoot>
                                                                     </table>
                                                                 </div>
@@ -299,8 +303,8 @@ if ($check_row > 0) {
                                                                         </thead>
                                                                         <tbody>
                                                                             <?php
-                                                                            $q_ticket = "SELECT * FROM ORDER_TICKET JOIN TICKET ON ORDER_TICKET.ticket_id = TICKET.ticket_id WHERE ORDER_TICKET.order_id = '$order_id';";
-                                                                            $ticket_detail = mysqli_query($db_con, $q_ticket);
+                                                                            $q_ticket = "SELECT * FROM ORDER_TICKET JOIN TICKET ON ORDER_TICKET.ticket_id = TICKET.ticket_id WHERE ORDER_TICKET.order_id = ?;";
+                                                                            $ticket_detail = db_query($db_con, $q_ticket, 'i', $order_id);
                                                                             $check_row_ticket = mysqli_num_rows($ticket_detail);
                                                                             while ($row = mysqli_fetch_assoc($ticket_detail)) {
                                                                                 $ticket_type = $row['type'];
