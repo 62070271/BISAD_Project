@@ -83,37 +83,6 @@ The gate scanner page is not shown, because it needs a camera.
 
 Bootstrap, Popper, Instascan and some jQuery versions are loaded from CDNs. pickadate.js, phpqrcode and jQuery 3.5.1 are stored in the project.
 
-## Project structure
-
-```text
-.
-├── docker-compose.yml      Runs the app and its database with Docker
-├── docker/                 Web server image (PHP 8.2 with Apache) and its PHP settings
-├── database/
-│   ├── schema.sql          Structure of all 8 tables
-│   └── seed.sql            Demo data (4 ticket types and 3 demo accounts)
-├── tests/
-│   └── smoke_test.py       End-to-end test that walks all three roles through the app
-├── docs/
-│   ├── lessons-learned.md  Mistakes found in the project, and what to do instead
-│   └── screenshots/        Pictures used in this README
-├── LICENSE                 MIT License for the group's code
-└── src/                    The web app
-    ├── index.php           Home page and ticket booking
-    ├── *_front.php         Pages with forms (log in, sign up, upload slip, summary)
-    ├── *_back.php          Form handlers with no page of their own
-    ├── auth.php            Session start and access checks, included first by every page
-    ├── function.php        Shared functions, such as QR code creation and status updates
-    ├── dbserver.php        Database connection
-    ├── config.example.php  Template for the database settings file
-    ├── images/             Payment slips uploaded by customers (created at runtime)
-    ├── user_images/        Profile pictures (created at runtime) and the default avatar
-    ├── qrcodes/            Ticket QR codes (created at runtime) and the sample payment QR image
-    ├── Web_Image/          Logo and pictures used by the pages
-    ├── phpqrcode/          Third-party library
-    └── Datepicka_Fong.S.W/ Third-party libraries (pickadate.js and jQuery)
-```
-
 ## Running it locally
 
 There are two ways to run the app. Docker is quicker, because it sets up PHP and the database for you.
@@ -178,7 +147,7 @@ The demo accounts, the bank account number and the QR image on the payment page 
 
 ## Tests
 
-`tests/smoke_test.py` drives the running app over HTTP the way a browser would. It logs in as each role, books tickets, uploads a slip, approves and rejects slips, scans a ticket and edits a profile. Along the way it checks the redirects, the pages and the rows in the database, and it tries the attacks the fixes below are meant to stop, such as opening staff pages without logging in, SQL injection, acting on another customer's order and uploading a script as a picture.
+`tests/smoke_test.py` drives the running app over HTTP the way a browser would. It logs in as each role, books tickets, uploads a slip, approves and rejects slips, scans a ticket and edits a profile. Along the way it checks the redirects, the pages and the rows in the database, and it tries the attacks the fixes listed under [Versions](#versions) are meant to stop, such as opening staff pages without logging in, SQL injection, acting on another customer's order and uploading a script as a picture.
 
 With the Docker setup running, and Python 3.8 or later installed:
 
@@ -189,6 +158,37 @@ python tests/smoke_test.py --reset-db
 It also checks that every file a page links to exists with exactly the same spelling, and that the outside scripts and style sheets the pages load can still be downloaded. Add `--offline` to skip that last part.
 
 The test wipes the database and imports the demo data again before it starts, which is why the `--reset-db` flag is required. When every check passes it cleans up after itself; when one fails it leaves the data in place so you can look at it. It does not cover what needs a real browser: the date picker, the camera scanner and how the pages look.
+
+## Project structure
+
+```text
+.
+├── docker-compose.yml      Runs the app and its database with Docker
+├── docker/                 Web server image (PHP 8.2 with Apache) and its PHP settings
+├── database/
+│   ├── schema.sql          Structure of all 8 tables
+│   └── seed.sql            Demo data (4 ticket types and 3 demo accounts)
+├── tests/
+│   └── smoke_test.py       End-to-end test that walks all three roles through the app
+├── docs/
+│   ├── lessons-learned.md  Mistakes found in the project, and what to do instead
+│   └── screenshots/        Pictures used in this README
+├── LICENSE                 MIT License for the group's code
+└── src/                    The web app
+    ├── index.php           Home page and ticket booking
+    ├── *_front.php         Pages with forms (log in, sign up, upload slip, summary)
+    ├── *_back.php          Form handlers with no page of their own
+    ├── auth.php            Session start and access checks, included first by every page
+    ├── function.php        Shared functions, such as QR code creation and status updates
+    ├── dbserver.php        Database connection
+    ├── config.example.php  Template for the database settings file
+    ├── images/             Payment slips uploaded by customers (created at runtime)
+    ├── user_images/        Profile pictures (created at runtime) and the default avatar
+    ├── qrcodes/            Ticket QR codes (created at runtime) and the sample payment QR image
+    ├── Web_Image/          Logo and pictures used by the pages
+    ├── phpqrcode/          Third-party library
+    └── Datepicka_Fong.S.W/ Third-party libraries (pickadate.js and jQuery)
+```
 
 ## Lessons learned
 
@@ -211,46 +211,30 @@ Most of the code in `src/` is as it was written in 2021, as a record of what we 
 - **Stored order and ticket statuses change only when someone opens a page.** The scanner and the slip approval check the dates themselves, but the statuses shown on other pages can lag behind.
 - **Prices are written into the summary page's code**, so changing a price in the database makes the daily summary wrong.
 
-## Changes made after the course
+## Versions
 
 | Tag | Contents |
 | --- | --- |
 | [`v1.0-coursework-2021`](https://github.com/62070271/BISAD_Project/tree/v1.0-coursework-2021) | The project as submitted for the course in 2021 |
 | [`v2.0`](https://github.com/62070271/BISAD_Project/tree/v2.0) | The end of the 2026 review: the fixes below, the Docker setup, the end-to-end test and the lessons learned |
 
-To see everything that changed: [v1.0-coursework-2021...v2.0](https://github.com/62070271/BISAD_Project/compare/v1.0-coursework-2021...v2.0). Each fix below was made in its own pull request, whose description explains the problem and the change.
+To see everything that changed between them: [v1.0-coursework-2021...v2.0](https://github.com/62070271/BISAD_Project/compare/v1.0-coursework-2021...v2.0).
 
-### Fixes
+Each change was made in its own pull request, whose description explains the problem and the change:
 
-- **Access control.** Every page now includes `src/auth.php` first and states which role may use it. Visitors who are not logged in can no longer open the slip review, summary and scanner pages or call the form handlers, and a user with the wrong role is sent to their own page. Redirects now stop the page from running any further, and the session id is renewed at log in and sign-up.
-- **SQL injection.** Every query now runs as a prepared statement through one helper, `db_query()` in `src/dbserver.php`, so values from the browser are never joined into SQL text. A failed query is written to the server log and no longer prints its SQL on the page.
-- **Order ownership.** A customer can only cancel, or upload a slip for, their own orders. The order number sent by the browser is checked against the logged-in customer first.
-- **Password hashing.** Passwords are stored as one-way hashes made with PHP's `password_hash()` and checked with `password_verify()`, so the database no longer holds anyone's password. If you set the database up before this change, import `database/schema.sql` and `database/seed.sql` again: the password column is wider now, and accounts saved with a plain-text password can no longer log in.
-- **Upload checks.** Payment slips and profile pictures must be real JPEG, PNG, GIF or WebP pictures of up to 10 MB. The type is read from the file's contents, and the saved file gets a matching extension, so a script can no longer be uploaded and run. The two upload folders also refuse to serve PHP files.
-- **Output escaping (XSS).** Every value a page prints now goes through `h()` in `src/auth.php`, which turns the characters HTML treats specially into plain text. A name such as `<script>...` is shown as that text and no longer runs in the browser. The scanner page also puts scanned QR text into the page as text.
-- **Broken links and PHP warnings.** Links now use the same letter case as the files they point to, so the finance summary page also opens on Linux. The scanner's library is loaded from an address that still exists (the old one, rawgit.com, has closed), at a fixed version, and the page works on a device with one camera. A script tag for a file that was never in the repository is gone. The summary date filter, the payment page's buttons and the home page no longer print PHP warnings for incomplete requests, and the sign-up page's "passwords do not match" message appears again.
-- **Dead code removed.** About 270 lines of commented-out and unreachable code were deleted. The old versions remain in the git history and at the `v1.0-coursework-2021` tag.
-- **Booking and ticket checks on the server.** Ticket quantities must be whole numbers from 0 to 35 and the visit date a real date from tomorrow onward, checked by the server and not only by the form. The scanner reads a ticket's visit date from the database instead of trusting the date the form sends, and refuses a ticket whose day has passed.
-- **Slip approval.** Approving or rejecting a slip is now a form sent with POST that carries a secret token kept in the session, so a link on another site can no longer trigger it. The request only names the slip; the order and the customer are read from the database. A slip can be handled once: a second request, even one arriving at the same moment, does nothing. The database changes of an approval are saved together in one transaction. An order takes one slip, and only while it is unpaid, and only an unpaid order can be cancelled, so an order cannot be paid for or approved twice. A new order's number is now taken from the database's answer to the insert, so two customers booking at the same moment cannot be given each other's order.
+- **Tidy-up:** the app moved to `src/`, the database settings moved out of the code, and the real test data was replaced with made-up data ([#3](https://github.com/62070271/BISAD_Project/pull/3))
+- **Access control:** every page checks who is asking before it does anything ([#4](https://github.com/62070271/BISAD_Project/pull/4))
+- **SQL injection and order ownership:** prepared statements for every query, and customers can act only on their own orders ([#5](https://github.com/62070271/BISAD_Project/pull/5))
+- **Password hashing** ([#6](https://github.com/62070271/BISAD_Project/pull/6))
+- **Upload checks:** only real pictures can be uploaded ([#7](https://github.com/62070271/BISAD_Project/pull/7))
+- **Docker setup and end-to-end test** ([#8](https://github.com/62070271/BISAD_Project/pull/8))
+- **Output escaping (XSS)** ([#9](https://github.com/62070271/BISAD_Project/pull/9))
+- **Broken links, the scanner library and PHP warnings** ([#10](https://github.com/62070271/BISAD_Project/pull/10))
+- **Slip approval** that is safe against forged and repeated requests ([#11](https://github.com/62070271/BISAD_Project/pull/11))
+- **Course details and the lessons learned** ([#12](https://github.com/62070271/BISAD_Project/pull/12))
+- **Booking and ticket checks on the server** ([#13](https://github.com/62070271/BISAD_Project/pull/13)) and **dead code removed** ([#14](https://github.com/62070271/BISAD_Project/pull/14)), both brought into `main` by [#15](https://github.com/62070271/BISAD_Project/pull/15)
 
-### Tooling
-
-- **Docker setup.** `docker-compose.yml` starts the app on PHP 8.2 with a MariaDB database that is filled from `database/` on first start, so the project runs with one command and without installing PHP or MySQL. `src/dbserver.php` can now take its settings from environment variables as well as from `config.php`.
-- **End-to-end test.** `tests/smoke_test.py` checks the main flows of all three roles and the fixes listed above against the running app.
-
-### Repository tidy-up
-
-These changes tidy the repository and replace sensitive data. They do not change the app's features or logic.
-
-- Moved the app from the `TEST/` folder to `src/`.
-- Moved the database connection settings out of the code into `config.php`, which is not committed, and changed the default to a local database.
-- Combined the 8 per-table SQL files into `database/schema.sql`, changed every table's character set to utf8mb4 so Thai text can be stored, and gave the `SLIP_OF_PAYMENT.is_check` column a default value.
-- Replaced the original test data with made-up data in `database/seed.sql`.
-- Replaced the QR image and bank account number on the payment page with sample data.
-- Removed files the system created during testing (slips, profile pictures, QR codes and logs) and added a `.gitignore`.
-- Removed unused files (`show.php`, `uploadslip_css.css` and pictures that no page refers to).
-- Translated code comments into English.
-- Added this README.
+Added after `v2.0`: the screenshots ([#16](https://github.com/62070271/BISAD_Project/pull/16)) and the license ([#17](https://github.com/62070271/BISAD_Project/pull/17)).
 
 ## Libraries and credits
 
