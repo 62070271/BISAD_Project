@@ -55,6 +55,21 @@ stateDiagram-v2
 
 QR code status (`QR_CODE.qrcode_status`): `1` valid, `0` used, `2` expired (visit date has passed). A code is only marked as expired when a customer opens the order history page.
 
+## Screenshots
+
+Taken from the Docker setup with the demo accounts. The slips are made-up pictures, not real transfers.
+
+| | |
+| --- | --- |
+| ![Ticket form with a quantity for each ticket type](docs/screenshots/booking.png) | ![Payment page with the order summary and a sample bank account](docs/screenshots/payment.png) |
+| **Booking** (step 2): the customer has picked a visit date and chooses how many tickets of each type. | **Payment** (step 3): the order total with 7% VAT, and the made-up account to transfer to. |
+| ![Slip upload form with a preview of the chosen picture](docs/screenshots/upload-slip.png) | ![Finance page listing a slip waiting for review](docs/screenshots/finance-review.png) |
+| **Slip upload** (step 4): the customer uploads a picture of the transfer slip. | **Slip review** (step 5): a finance user compares the slip with the order and confirms or rejects it. |
+| ![Daily summary with ticket counts and income for one day](docs/screenshots/finance-summary.png) | ![Customer profile with one order in review and one with a QR code](docs/screenshots/customer-orders.png) |
+| **Daily summary** (step 6): tickets sold and income for the chosen visit date. | **Order history** (step 7): an order still in review, and an approved one with its QR code. |
+
+The gate scanner page is not shown, because it needs a camera.
+
 ## Tech stack
 
 | Part | Technology |
@@ -80,7 +95,8 @@ Bootstrap, Popper, Instascan and some jQuery versions are loaded from CDNs. pick
 ├── tests/
 │   └── smoke_test.py       End-to-end test that walks all three roles through the app
 ├── docs/
-│   └── lessons-learned.md  Mistakes found in the project, and what to do instead
+│   ├── lessons-learned.md  Mistakes found in the project, and what to do instead
+│   └── screenshots/        Pictures used in this README
 └── src/                    The web app
     ├── index.php           Home page and ticket booking
     ├── *_front.php         Pages with forms (log in, sign up, upload slip, summary)
