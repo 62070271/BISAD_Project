@@ -522,7 +522,8 @@ def test_booking_limits(customer, today, tomorrow):
     check("the home page explains the quantity limit", status == 200 and "alert('Please enter a whole number of tickets from 0 to 35.')" in body)
 
     for label, value in [("today", today), ("in the past", "2020-01-01"), ("not a real date", "2026-02-30"),
-                         ("in another format", "30/12/2030")]:
+                         ("in another format", "30/12/2030"), ("with a NUL byte at the end", f"{tomorrow}\0"),
+                         ("with a newline at the end", f"{tomorrow}\n")]:
         status, location, _ = customer.post("index_back.php", {"date": value, "pick_date": ""})
         check(f"a visit date {label} is refused", status == 302 and "from tomorrow onward" in location, f"{status} {location}")
     status, _, body = customer.get("index.php?error=Please pick a date from tomorrow onward.")

@@ -326,6 +326,8 @@ The 2026 work made its own mistakes. These are the ones that were caught, and wh
 
 *Lesson from the last two:* several automated reviewers built on one model had reviewed these changes and missed both problems. A reviewer from a different tool found them. Different reviewers miss different things.
 
+**A NUL byte in the date stopped the page.** The visit date check in [#13](https://github.com/62070271/BISAD_Project/pull/13) passed the posted text straight to `DateTime::createFromFormat()`. On PHP 8 that function throws an error for text containing a NUL byte (`%00` in a request), so `date=2030-12-30%00` showed a fatal error with a file path and stack trace instead of the "pick another date" message. PHP 7.4 just returned `false`, and the tests had passed on both versions because none of them sent a NUL byte. Copilot's review of [#15](https://github.com/62070271/BISAD_Project/pull/15) found it. The date is now matched against a strict pattern before it is parsed. *Lesson:* check the shape of input before handing it to a parser, and test with the bytes an attacker would send, not only with wrong-but-normal values. The same code can fail differently on different PHP versions.
+
 ## Versions
 
 | Tag | Contents |

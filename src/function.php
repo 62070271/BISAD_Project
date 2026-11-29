@@ -134,7 +134,12 @@
     // date from tomorrow onward, Bangkok time. The date picker on the home
     // page offers the same range.
     function is_bookable_date($value) {
-      if (!is_string($value)) {
+      // Check the shape first: exactly four digits, a dash, two digits, a
+      // dash, two digits, and nothing else. Anything else is refused before
+      // it reaches the date parser, which on PHP 8 stops the whole page with
+      // an error when the text contains a NUL byte. "\z" means the very end
+      // of the text; "$" would also accept a newline after the last digit.
+      if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}\z/', $value)) {
         return false;
       }
       $zone = new DateTimeZone('Asia/Bangkok');
