@@ -2,7 +2,7 @@
 
 A web app for booking and checking entrance tickets for a fictional zoo. Customers pick a visit date, order tickets and upload a bank-transfer slip. A finance user reviews the slip, the system then issues a QR code ticket, and a reception user scans it at the gate.
 
-Group project for the course 06026112 Business System Analysis and Design (BISAD) at King Mongkut's Institute of Technology Ladkrabang (KMITL), built in April–May 2021. Instructor: Asst. Prof. Manop Phankokkruad, Ph.D.
+Group project for the course Business System Analysis and Design (BISAD) at KMITL. See [Course and team](#course-and-team) for details.
 
 The app's user interface is partly in Thai. Most of the code in `src/` is as it was written in 2021. Its known weaknesses are being fixed one at a time (see [Changes made after the course](#changes-made-after-the-course)); read [Known limitations](#known-limitations) before reusing any of it.
 
@@ -225,11 +225,16 @@ These changes tidy the repository and replace sensitive data. They do not change
 
 Pictures in `src/Web_Image/` whose names start with `pexels-` are from [Pexels](https://www.pexels.com/), by Diego Madrigal, Luis Ruiz and Magda Ehlers. The other pictures in `src/Web_Image/`, the pictures the pages load from external sites, and the bank logo on the payment page belong to their respective copyright and trademark owners and are used for educational purposes only.
 
-## Team
+## Course and team
 
-| Name | Student ID | GitHub |
-| --- | --- | --- |
-| Punlawat Leecharoen | 62070256 | [@PlaiPunlawat](https://github.com/PlaiPunlawat) |
-| Weeravat Buachoom | 62070271 | [@62070271](https://github.com/62070271) |
-| Smith Cheablam | 62070276 | [@meior2543](https://github.com/meior2543) |
-| Siripakorn Warawunsunthara | 62070280 | [@FongSW](https://github.com/FongSW) |
+- **Course:** 06026112 Business System Analysis and Design (BISAD)
+- **Institution:** School of Information Technology, King Mongkut's Institute of Technology Ladkrabang (KMITL)
+- **Instructor:** Asst. Prof. Manop Phankokkruad, Ph.D.
+- **Term:** academic year 2021
+
+| Name | Student ID |
+| --- | --- |
+| Punlawat Leecharoen | 62070256 |
+| Weeravat Buachoom | 62070271 |
+| Smith Cheablam | 62070276 |
+| Siripakorn Warawunsunthara | 62070280 |
