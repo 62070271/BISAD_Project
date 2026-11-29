@@ -102,44 +102,52 @@ $user_image = $_SESSION['user_image'];
 
             // sql to update a record
             if (isset($_POST['btaccept'])) {
-              $accidsql = intval($_POST['saccount']);
-              $tkstatus = "SELECT qrcode_status FROM QR_CODE WHERE confirm_id=?";
-              $querystatus = db_query($db_con, $tkstatus, "i", $accidsql);
-              $fetquestatus = mysqli_fetch_assoc($querystatus);
+              $accidsql = (isset($_POST['saccount']) && is_string($_POST['saccount']) && ctype_digit($_POST['saccount']))
+                ? (int) $_POST['saccount'] : 0;
+
+              // The visit date is read from the order in the database. The
+              // form also sends the date read from the QR code, but anyone
+              // can change what a form sends, so it is not used here.
+              $tkstatus = "SELECT Q.qrcode_status, O.booking_date
+                           FROM QR_CODE AS Q
+                           INNER JOIN CONFIRM_SLIP AS C USING (confirm_id)
+                           INNER JOIN SLIP_OF_PAYMENT AS S USING (slip_id)
+                           INNER JOIN ORDERS AS O USING (order_id)
+                           WHERE Q.confirm_id = ?";
+              $fetquestatus = mysqli_fetch_assoc(db_query($db_con, $tkstatus, "i", $accidsql));
 
               date_default_timezone_set('Asia/Bangkok');
-              $current_date = date("Y-m-d");
-              $date1   =   $_POST['booking_date'];
-              $date2   =   $current_date;
+              $today = date("Y-m-d");   // dates written as YYYY-MM-DD compare correctly as text
 
-              if (mysqli_num_rows($querystatus) == 1) {
-                if (strtotime($date1) > strtotime($date2)) {
-                  echo "<script>";
-                  echo "alert('You came before the reserved date!');";
-                  echo "</script>";
-                } elseif ($fetquestatus['qrcode_status'] == '1') {
-                  $sql = "UPDATE QR_CODE SET qrcode_status='0' WHERE confirm_id=?";
-                  db_query($db_con, $sql, "i", $accidsql);
+              if (!$fetquestatus) {
+                echo "<script>";
+                echo "alert('QR-code not found!');";
+                echo "</script>";
+              } elseif ($fetquestatus['booking_date'] > $today) {
+                echo "<script>";
+                echo "alert('You came before the reserved date!');";
+                echo "</script>";
+              } elseif ($fetquestatus['booking_date'] < $today || $fetquestatus['qrcode_status'] == '2') {
+                // A ticket for a day that has passed is expired, whether or
+                // not the stored status has been updated yet.
+                echo "<script>";
+                echo "alert('This QR-Code is expired!');";
+                echo "</script>";
+              } else {
+                // "qrcode_status = '1'" in the WHERE makes this its own check:
+                // if the same ticket is scanned twice at once, only one scan
+                // changes the row.
+                $sql = "UPDATE QR_CODE SET qrcode_status='0' WHERE confirm_id=? AND qrcode_status='1'";
+                db_query($db_con, $sql, "i", $accidsql);
+                if (db_affected_rows() === 1) {
                   echo "<script>";
                   echo "alert('Use QR-code success!');";
-                  echo "</script>";
-                } elseif ($fetquestatus['qrcode_status'] == '2') {
-                  echo "<script>";
-                  echo "alert('This QR-Code is expired!');";
                   echo "</script>";
                 } else {
                   echo "<script>";
                   echo "alert('This QR-Code has been used!');";
                   echo "</script>";
-
-                  // echo "<script>";
-                  // echo "alert(".$querystatus.");";
-                  // echo "</script>";  
                 }
-              } else {
-                echo "<script>";
-                echo "alert('QR-code not found!');";
-                echo "</script>";
               }
 
               // if ($db_con->query($sql) === TRUE) {

@@ -1,6 +1,8 @@
 <?php
 require_once('auth.php');
 allow_guests_and_role('Customer');
+require_once('dbserver.php');
+require_once('function.php');   // MAX_TICKETS_PER_TYPE, used by the booking form's error message
 ob_start();
 if (is_logged_in()) {
     $user_name = $_SESSION['user_name'];
@@ -228,6 +230,9 @@ if (isset($_GET['msg'])) {
         <div class="row mt-5" style="text-align: center;">
             <?php
             if (isset($_GET["error"])) {
+                if ($_GET["error"] == 'Please pick a date from tomorrow onward.') {
+                    echo "<script>alert('Please pick a date from tomorrow onward.')</script>";
+                }
                 if ($_GET["error"] == 'Please pick date before booking the ticket!') {
                     echo "<script>alert('Please pick date before booking the ticket!')</script>";
                 }
@@ -344,7 +349,7 @@ if (isset($_GET['msg'])) {
                                     </div>
                                     <div class="col-price" style="width: 10%;">
                                         <!-- <label for="type-card-1">number:</label> -->
-                                        <input class="type-card-1" type="number" step="any" min="0" value="0" max="35" name="type-card-1" id="type-card-1">
+                                        <input class="type-card-1" type="number" step="1" min="0" value="0" max="35" name="type-card-1" id="type-card-1">
                                     </div>
                                 </div>
                             </div>
@@ -365,7 +370,7 @@ if (isset($_GET['msg'])) {
                                     </div>
                                     <div class="col-price" style="width: 10%;">
                                         <!-- <label for="type-card-1">number:</label> -->
-                                        <input class="type-card-2" type="number" step="any" min="0" value="0" max="35" name="type-card-2" id="type-card-2">
+                                        <input class="type-card-2" type="number" step="1" min="0" value="0" max="35" name="type-card-2" id="type-card-2">
                                     </div>
                                 </div>
                             </div>
@@ -386,7 +391,7 @@ if (isset($_GET['msg'])) {
                                     </div>
                                     <div class="col-price" style="width: 10%;">
                                         <!-- <label for="type-card-1">number:</label> -->
-                                        <input class="type-card-3" type="number" step="any" min="0" value="0" max="35" name="type-card-3" id="type-card-3">
+                                        <input class="type-card-3" type="number" step="1" min="0" value="0" max="35" name="type-card-3" id="type-card-3">
                                     </div>
                                 </div>
                             </div>
@@ -408,7 +413,7 @@ if (isset($_GET['msg'])) {
                                     </div>
                                     <div class="col-price" style="width: 10%;">
                                         <!-- <label for="type-card-1">number:</label> -->
-                                        <input class="type-card-4" type="number" step="any" min="0" value="0" max="35" name="type-card-4" id="type-card-4">
+                                        <input class="type-card-4" type="number" step="1" min="0" value="0" max="35" name="type-card-4" id="type-card-4">
                                     </div>
                                 </div>
                             </div>
@@ -431,6 +436,9 @@ if (isset($_GET['msg'])) {
                 if (isset($_GET["error"])) {
                     if ($_GET["error"] == 'Please select the number of reservations.') {
                         echo "<script>alert('Please select the number of reservations.')</script>";
+                    }
+                    if ($_GET["error"] == 'Please enter a whole number of tickets from 0 to ' . MAX_TICKETS_PER_TYPE . '.') {
+                        echo "<script>alert('Please enter a whole number of tickets from 0 to " . MAX_TICKETS_PER_TYPE . ".')</script>";
                     }
                 }
                 ?>

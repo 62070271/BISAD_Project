@@ -20,10 +20,10 @@ The submitted version is tagged [`v1.0-coursework-2021`](https://github.com/6207
 | 6 | Text from users was printed as HTML | Fixed ([#9](https://github.com/62070271/BISAD_Project/pull/9)) |
 | 7 | Approving a payment was a link, and could happen twice | Fixed ([#11](https://github.com/62070271/BISAD_Project/pull/11)) |
 | 8 | A new order's number was found by asking for "the newest order" | Fixed ([#11](https://github.com/62070271/BISAD_Project/pull/11)) |
-| 9 | The server trusted the browser's limits | Planned |
+| 9 | The server trusted the browser's limits | Fixed (server-side booking checks) |
 | 10 | Only one form is protected against forged requests | Kept, documented |
 | 11 | The QR ticket is readable and guessable | Kept, documented |
-| 12 | Statuses change only when someone opens a page | Kept, documented |
+| 12 | Statuses change only when someone opens a page | Partly fixed (server-side booking checks) |
 | 13 | The page layout is copied into every page | Kept, documented |
 | 14 | Pages mix HTML, SQL and logic, and names follow no convention | Kept, documented |
 | 15 | Prices and ticket ids are written into the code | Kept, documented |
@@ -131,7 +131,22 @@ The last section, [Found while fixing](#found-while-fixing), records mistakes ma
 
 **Better practice.** Repeat every rule on the server: check that each quantity is a whole number in range and that the date is a real date from tomorrow onward. Read values that are already stored, such as a ticket's visit date, from the database instead of the request.
 
-**Status.** Planned.
+```php
+// src/function.php
+function ticket_quantity($value) {
+  if ($value === '') {
+    return 0;                                   // an empty box means none
+  }
+  if (!is_plain_id($value) || (int) $value > MAX_TICKETS_PER_TYPE) {
+    return false;                               // "-5", "1e3", "2.5", "36", "abc"
+  }
+  return (int) $value;
+}
+```
+
+A check like `(int) $value` alone is not enough: PHP reads `"1e3"` as 1000 and `"2.5"` as 2, so the value has to be checked as text first.
+
+**Status.** Fixed by the pull request "Check bookings and tickets on the server". `src/index_back.php` refuses a quantity that is not a whole number from 0 to 35, and a visit date that is not a real date from tomorrow onward, both when the date is picked and again at payment. The scanner reads the visit date from the database.
 
 ### 10. Only one form is protected against forged requests
 
@@ -183,7 +198,7 @@ $ticket_code = bin2hex(random_bytes(16));   // 32 random characters, impossible 
 
 **Better practice.** Work out time-based states from the dates when they are read (for example, a ticket is expired when its visit date is before today), and check the rule wherever a decision depends on it. If a stored status must change on a date, change it with a scheduled job, not with page views.
 
-**Status.** Kept, documented.
+**Status.** Partly fixed. The two places where a decision depends on the date now check it themselves: slip approval ([#11](https://github.com/62070271/BISAD_Project/pull/11)) and the scanner, which treats a ticket whose day has passed as expired whatever its stored status says (pull request "Check bookings and tickets on the server"). The page-load updates are kept as they were, so the stored statuses can still lag behind.
 
 ## Code structure
 

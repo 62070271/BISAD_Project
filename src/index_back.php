@@ -12,10 +12,25 @@ require_once('function.php');
 
 /*payment*/
 if (isset($_POST['payment'])) {
-    $num_card_1 = $_POST['type-card-1'];
-    $num_card_2 = $_POST['type-card-2'];
-    $num_card_3 = $_POST['type-card-3'];
-    $num_card_4 = $_POST['type-card-4'];
+    // The booking form limits each quantity to a whole number from 0 to 35,
+    // but only in the browser. A request can be sent without the form, so
+    // the same limits are checked here, where they cannot be skipped.
+    $quantities = [];
+    foreach (['type-card-1', 'type-card-2', 'type-card-3', 'type-card-4'] as $field) {
+        $quantity = ticket_quantity(isset($_POST[$field]) ? $_POST[$field] : '');
+        if ($quantity === false) {
+            redirect_to("index.php?error=Please enter a whole number of tickets from 0 to " . MAX_TICKETS_PER_TYPE . ".&status_date=Selected days ago");
+        }
+        $quantities[] = $quantity;
+    }
+    list($num_card_1, $num_card_2, $num_card_3, $num_card_4) = $quantities;
+
+    // The visit date was checked when it was picked, but check it again: a
+    // date picked yesterday for today is no longer bookable.
+    if (!isset($_SESSION['$date']) || !is_bookable_date($_SESSION['$date'])) {
+        redirect_to("index.php?error=Please pick date before booking the ticket!");
+    }
+
     if (((int)$num_card_1 == 0) and ((int)$num_card_2 == 0) and ((int)$num_card_3 == 0) and ((int)$num_card_4 == 0)) {
         header("Location: index.php?error=Please select the number of reservations.&status_date=Selected days ago");
         exit();
@@ -132,6 +147,11 @@ if (isset($_POST['pick_date'])) {
         if (emptypick($date_c) !== false) {
             header("Location: index.php?error=Please pick date before booking the ticket!");
             exit();
+        }
+        // The calendar only offers dates from tomorrow onward, but the
+        // server has to check that itself.
+        if (!is_bookable_date($date_c)) {
+            redirect_to("index.php?error=Please pick a date from tomorrow onward.");
         }
         $date = $_POST['date'];
         $sql_d = "SELECT * FROM ORDERS WHERE booking_date = ?";
