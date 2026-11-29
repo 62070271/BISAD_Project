@@ -178,7 +178,7 @@ The test wipes the database and imports the demo data again before it starts, wh
 Reviewing the project in 2026 turned up mistakes in its security, its code structure and the way the work was organised. [docs/lessons-learned.md](docs/lessons-learned.md) records each one with what happened, why it matters and what to do instead. Some are fixed and link to the pull request that explains the fix. Others are kept as they were written in 2021, with the better approach described, because changing them would mean rewriting the project. The main ones:
 
 - **Security:** SQL built by joining strings, passwords stored as plain text, pages that did not check who was asking, uploads that could run code on the server, and a payment approval that another website could trigger. All fixed.
-- **Trusting the browser:** limits on ticket quantities and dates that only the browser checks, and a QR ticket that holds readable, guessable data.
+- **Trusting the browser:** limits on ticket quantities and dates that only the browser checked (now fixed), and a QR ticket that holds readable, guessable data.
 - **Code structure:** a page layout copied into every page, files that mix HTML, SQL and logic, and prices written into the code.
 - **Working practice:** a password and personal data committed to a public repository, no tests, and commit messages that say nothing.
 - **Found while fixing:** mistakes made during the 2026 work and what caught them, including two that a code review by a different tool found after several other reviews had missed them.
@@ -189,14 +189,19 @@ Most of the code in `src/` is as it was written in 2021, as a record of what we 
 
 - **Most forms are not protected against forged requests (CSRF).** Approving and rejecting a slip is protected. Logging in, signing up, logging out, cancelling an order, uploading a slip, editing a profile, booking and the scanner form are not yet.
 - **The camera scanner has not been tried with a real camera since 2021.** Its library, Instascan, can be downloaded again and the page no longer needs a second camera, but Instascan is no longer maintained and the test script cannot use a camera.
-- **Ticket quantity and booking date limits are only checked in the browser**, and there is no limit on visitors per day.
-- **The QR ticket holds readable text with a guessable number**, and the scanner trusts it.
-- **Order and ticket statuses change only when someone opens a page**, so a ticket whose date has passed is still accepted until the customer's order history is opened.
+- **There is no limit on visitors per day.**
+- **The QR ticket holds readable text with a guessable number**, and the scanner trusts the number.
+- **Stored order and ticket statuses change only when someone opens a page.** The scanner and the slip approval check the dates themselves, but the statuses shown on other pages can lag behind.
 - **Prices are written into the summary page's code**, so changing a price in the database makes the daily summary wrong.
 
 ## Changes made after the course
 
-The project as submitted for the course is at the tag `v1.0-coursework-2021`.
+| Tag | Contents |
+| --- | --- |
+| [`v1.0-coursework-2021`](https://github.com/62070271/BISAD_Project/tree/v1.0-coursework-2021) | The project as submitted for the course in 2021 |
+| [`v2.0`](https://github.com/62070271/BISAD_Project/tree/v2.0) | The end of the 2026 review: the fixes below, the Docker setup, the end-to-end test and the lessons learned |
+
+To see everything that changed: [v1.0-coursework-2021...v2.0](https://github.com/62070271/BISAD_Project/compare/v1.0-coursework-2021...v2.0). Each fix below was made in its own pull request, whose description explains the problem and the change.
 
 ### Fixes
 
@@ -207,6 +212,8 @@ The project as submitted for the course is at the tag `v1.0-coursework-2021`.
 - **Upload checks.** Payment slips and profile pictures must be real JPEG, PNG, GIF or WebP pictures of up to 10 MB. The type is read from the file's contents, and the saved file gets a matching extension, so a script can no longer be uploaded and run. The two upload folders also refuse to serve PHP files.
 - **Output escaping (XSS).** Every value a page prints now goes through `h()` in `src/auth.php`, which turns the characters HTML treats specially into plain text. A name such as `<script>...` is shown as that text and no longer runs in the browser. The scanner page also puts scanned QR text into the page as text.
 - **Broken links and PHP warnings.** Links now use the same letter case as the files they point to, so the finance summary page also opens on Linux. The scanner's library is loaded from an address that still exists (the old one, rawgit.com, has closed), at a fixed version, and the page works on a device with one camera. A script tag for a file that was never in the repository is gone. The summary date filter, the payment page's buttons and the home page no longer print PHP warnings for incomplete requests, and the sign-up page's "passwords do not match" message appears again.
+- **Dead code removed.** About 270 lines of commented-out and unreachable code were deleted. The old versions remain in the git history and at the `v1.0-coursework-2021` tag.
+- **Booking and ticket checks on the server.** Ticket quantities must be whole numbers from 0 to 35 and the visit date a real date from tomorrow onward, checked by the server and not only by the form. The scanner reads a ticket's visit date from the database instead of trusting the date the form sends, and refuses a ticket whose day has passed.
 - **Slip approval.** Approving or rejecting a slip is now a form sent with POST that carries a secret token kept in the session, so a link on another site can no longer trigger it. The request only names the slip; the order and the customer are read from the database. A slip can be handled once: a second request, even one arriving at the same moment, does nothing. The database changes of an approval are saved together in one transaction. An order takes one slip, and only while it is unpaid, and only an unpaid order can be cancelled, so an order cannot be paid for or approved twice. A new order's number is now taken from the database's answer to the insert, so two customers booking at the same moment cannot be given each other's order.
 
 ### Tooling

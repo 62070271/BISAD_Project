@@ -6,7 +6,6 @@ Each lesson has a status:
 
 - **Fixed:** the current code no longer has the problem. The pull request that fixed it explains the change in detail.
 - **Kept, documented:** the original design is still in the code, because changing it would mean rewriting the project rather than improving it. The better approach is described here.
-- **Planned:** not fixed yet, and the fix is small enough that it will be.
 
 The submitted version is tagged [`v1.0-coursework-2021`](https://github.com/62070271/BISAD_Project/tree/v1.0-coursework-2021). To see everything that changed since, compare it with the current code: [v1.0-coursework-2021...main](https://github.com/62070271/BISAD_Project/compare/v1.0-coursework-2021...main).
 
@@ -20,14 +19,14 @@ The submitted version is tagged [`v1.0-coursework-2021`](https://github.com/6207
 | 6 | Text from users was printed as HTML | Fixed ([#9](https://github.com/62070271/BISAD_Project/pull/9)) |
 | 7 | Approving a payment was a link, and could happen twice | Fixed ([#11](https://github.com/62070271/BISAD_Project/pull/11)) |
 | 8 | A new order's number was found by asking for "the newest order" | Fixed ([#11](https://github.com/62070271/BISAD_Project/pull/11)) |
-| 9 | The server trusted the browser's limits | Planned |
+| 9 | The server trusted the browser's limits | Fixed ([#13](https://github.com/62070271/BISAD_Project/pull/13)) |
 | 10 | Only one form is protected against forged requests | Kept, documented |
 | 11 | The QR ticket is readable and guessable | Kept, documented |
-| 12 | Statuses change only when someone opens a page | Kept, documented |
+| 12 | Statuses change only when someone opens a page | Partly fixed ([#11](https://github.com/62070271/BISAD_Project/pull/11), [#13](https://github.com/62070271/BISAD_Project/pull/13)) |
 | 13 | The page layout is copied into every page | Kept, documented |
 | 14 | Pages mix HTML, SQL and logic, and names follow no convention | Kept, documented |
 | 15 | Prices and ticket ids are written into the code | Kept, documented |
-| 16 | Old code was commented out instead of deleted | Planned |
+| 16 | Old code was commented out instead of deleted | Fixed ([#14](https://github.com/62070271/BISAD_Project/pull/14)) |
 | 17 | The repository held uploads, caches and secrets | Fixed ([#3](https://github.com/62070271/BISAD_Project/pull/3)) |
 | 18 | Nobody else could run the project | Fixed ([#3](https://github.com/62070271/BISAD_Project/pull/3), [#8](https://github.com/62070271/BISAD_Project/pull/8)) |
 | 19 | There were no tests | Fixed ([#8](https://github.com/62070271/BISAD_Project/pull/8)) |
@@ -131,7 +130,22 @@ The last section, [Found while fixing](#found-while-fixing), records mistakes ma
 
 **Better practice.** Repeat every rule on the server: check that each quantity is a whole number in range and that the date is a real date from tomorrow onward. Read values that are already stored, such as a ticket's visit date, from the database instead of the request.
 
-**Status.** Planned.
+```php
+// src/function.php
+function ticket_quantity($value) {
+  if ($value === '') {
+    return 0;                                   // an empty box means none
+  }
+  if (!is_plain_id($value) || (int) $value > MAX_TICKETS_PER_TYPE) {
+    return false;                               // "-5", "1e3", "2.5", "36", "abc"
+  }
+  return (int) $value;
+}
+```
+
+A check like `(int) $value` alone is not enough: PHP reads `"1e3"` as 1000 and `"2.5"` as 2, so the value has to be checked as text first.
+
+**Status.** Fixed by [#13](https://github.com/62070271/BISAD_Project/pull/13). `src/index_back.php` refuses a quantity that is not a whole number from 0 to 35, and a visit date that is not a real date from tomorrow onward, both when the date is picked and again at payment. The scanner reads the visit date from the database.
 
 ### 10. Only one form is protected against forged requests
 
@@ -183,7 +197,7 @@ $ticket_code = bin2hex(random_bytes(16));   // 32 random characters, impossible 
 
 **Better practice.** Work out time-based states from the dates when they are read (for example, a ticket is expired when its visit date is before today), and check the rule wherever a decision depends on it. If a stored status must change on a date, change it with a scheduled job, not with page views.
 
-**Status.** Kept, documented.
+**Status.** Partly fixed. The two places where a decision depends on the date now check it themselves: slip approval ([#11](https://github.com/62070271/BISAD_Project/pull/11)) and the scanner, which treats a ticket whose day has passed as expired whatever its stored status says ([#13](https://github.com/62070271/BISAD_Project/pull/13)). The page-load updates are kept as they were, so the stored statuses can still lag behind.
 
 ## Code structure
 
@@ -230,13 +244,13 @@ $ticket_code = bin2hex(random_bytes(16));   // 32 random characters, impossible 
 
 ### 16. Old code was commented out instead of deleted
 
-**What happened.** More than 100 lines of old code are commented out, the largest blocks in `src/Editprofile.php`, `src/Summary_front.php` and `src/prove.php`. Some live code can never run: the `back` handler at the end of `src/index_back.php`, and `mysqli_close()` calls after `return` in `src/function.php`.
+**What happened.** Old code was kept by commenting it out instead of deleting it: a whole earlier version of the profile form in `src/Editprofile.php`, an old summary table in `src/Summary_front.php`, a disabled upload form in `src/prove.php`, unused CSS rules, and single lines such as `// header("Location: up_payment.php?ok=bro");`. Some live code could never run: the `back` handler at the end of `src/index_back.php`, a `mysqli_close()` after the `return` statements in two functions of `src/function.php`, and stray `$result;` statements that do nothing.
 
-**Why it matters.** A reader cannot tell what still runs, and comments go stale.
+**Why it matters.** A reader cannot tell what still runs, and commented-out code goes stale: much of it no longer matched the code around it.
 
-**Better practice.** Delete code that is no longer used. Git keeps every old version.
+**Better practice.** Delete code that is no longer used. Git keeps every old version, so nothing is lost: `git log -p -- <file>` or the `v1.0-coursework-2021` tag shows it.
 
-**Status.** Planned.
+**Status.** Fixed by [#14](https://github.com/62070271/BISAD_Project/pull/14). It deleted 273 lines across 11 files and added none. Explanatory comments were kept. The pages were compared before and after: once comments and whitespace are ignored, all 39 pages captured are identical.
 
 ## Working practice
 
@@ -312,9 +326,13 @@ The 2026 work made its own mistakes. These are the ones that were caught, and wh
 
 *Lesson from the last two:* several automated reviewers built on one model had reviewed these changes and missed both problems. A reviewer from a different tool found them. Different reviewers miss different things.
 
+**A NUL byte in the date stopped the page.** The visit date check in [#13](https://github.com/62070271/BISAD_Project/pull/13) passed the posted text straight to `DateTime::createFromFormat()`. On PHP 8 that function throws an error for text containing a NUL byte (`%00` in a request), so `date=2030-12-30%00` showed a fatal error with a file path and stack trace instead of the "pick another date" message. PHP 7.4 just returned `false`, and the tests had passed on both versions because none of them sent a NUL byte. Copilot's review of [#15](https://github.com/62070271/BISAD_Project/pull/15) found it. The date is now matched against a strict pattern before it is parsed. *Lesson:* check the shape of input before handing it to a parser, and test with the bytes an attacker would send, not only with wrong-but-normal values. The same code can fail differently on different PHP versions.
+
 ## Versions
 
 | Tag | Contents |
 | --- | --- |
-| `v1.0-coursework-2021` | The project as submitted in 2021 |
-| `v2.0` | Not tagged yet. It will mark the end of the 2026 review, when the planned items above are done |
+| [`v1.0-coursework-2021`](https://github.com/62070271/BISAD_Project/tree/v1.0-coursework-2021) | The project as submitted in 2021 |
+| [`v2.0`](https://github.com/62070271/BISAD_Project/tree/v2.0) | The end of the 2026 review: every fix above, the Docker setup, the end-to-end test and this document |
+
+To see everything that changed in the review: [v1.0-coursework-2021...v2.0](https://github.com/62070271/BISAD_Project/compare/v1.0-coursework-2021...v2.0).

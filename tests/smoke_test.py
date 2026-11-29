@@ -172,8 +172,26 @@ class Browser:
 
     def __init__(self, label):
         self.label = label
-        jar = http.cookiejar.CookieJar()
-        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), NoRedirect)
+        self.jar = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar), NoRedirect)
+
+    def edit_session(self, old, new):
+        """Replace text in this visitor's session file on the server.
+
+        For situations a browser cannot create on demand, such as a visit
+        date that was picked yesterday and is today now. PHP keeps sessions as
+        files in /tmp of the web container. The file is rewritten in place,
+        so it keeps its owner and PHP can still read it.
+        """
+        session_id = next(cookie.value for cookie in self.jar if cookie.name == "PHPSESSID")
+        path = f"/tmp/sess_{session_id}"
+        content = compose("exec", "-T", "web", "cat", path).stdout
+        if old not in content:
+            raise RuntimeError(f"{old!r} is not in the session of {self.label}")
+        done = subprocess.run(["docker", "compose", "exec", "-T", "web", "sh", "-c", f"cat > {path}"],
+                              cwd=REPO, input=content.replace(old, new), text=True, encoding="utf-8", capture_output=True)
+        if done.returncode != 0:
+            raise RuntimeError(done.stderr)
 
     def request(self, path, data=None, files=None):
         """Send a request and return (status, redirect location, page body).
@@ -482,6 +500,57 @@ def test_slip_upload(customer, order_id, picture):
     return slip[0] if slip else ["0", "?", "0", "0"]
 
 
+def test_booking_limits(customer, today, tomorrow):
+    print("-- booking limits are checked on the server")
+    # The form limits these in the browser. Requests sent without the form
+    # must be refused just the same, and must not create an order.
+    def order_count():
+        return sql("SELECT COUNT(*) FROM ORDERS")[0][0]
+
+    customer.post("index_back.php", {"date": tomorrow, "pick_date": ""})
+    customer.get("index.php")
+    before = order_count()
+    for label, value in [("a negative number", "-5"), ("a number written with an exponent", "1e3"),
+                         ("a fraction", "2.5"), ("more than 35", "36"), ("text", "abc")]:
+        status, location, _ = customer.post("index_back.php", {"type-card-1": value, "type-card-2": "1",
+                                                                "type-card-3": "0", "type-card-4": "0", "payment": ""})
+        check(f"a ticket quantity that is {label} is refused",
+              status == 302 and "whole number of tickets" in location and order_count() == before, f"{status} {location}")
+    status, location, _ = customer.post("index_back.php", {"type-card-1[]": "1", "type-card-2": "1", "payment": ""})
+    check("a ticket quantity sent as a list is refused", status == 302 and "whole number" in location and order_count() == before, f"{status} {location}")
+    status, _, body = customer.get("index.php?error=Please enter a whole number of tickets from 0 to 35.&status_date=x")
+    check("the home page explains the quantity limit", status == 200 and "alert('Please enter a whole number of tickets from 0 to 35.')" in body)
+
+    for label, value in [("today", today), ("in the past", "2020-01-01"), ("not a real date", "2026-02-30"),
+                         ("in another format", "30/12/2030"), ("with a NUL byte at the end", f"{tomorrow}\0"),
+                         ("with a newline at the end", f"{tomorrow}\n")]:
+        status, location, _ = customer.post("index_back.php", {"date": value, "pick_date": ""})
+        check(f"a visit date {label} is refused", status == 302 and "from tomorrow onward" in location, f"{status} {location}")
+    status, _, body = customer.get("index.php?error=Please pick a date from tomorrow onward.")
+    check("the home page explains the date limit", status == 200 and "alert('Please pick a date from tomorrow onward.')" in body)
+
+    newcomer = Browser("customer with an old date")
+    newcomer.login("pat@example.com", "s3cret!pw")
+    status, location, _ = newcomer.post("index_back.php", {"type-card-1": "1", "payment": ""})
+    check("booking without picking a date is refused", status == 302 and "pick date" in location and order_count() == before, f"{status} {location}")
+
+    # A visit date that was valid when picked but is not any more: picked
+    # yesterday for "tomorrow", which is today now. A browser cannot wait a
+    # day, so the date kept in the session is changed on the server.
+    newcomer.post("index_back.php", {"date": tomorrow, "pick_date": ""})
+    newcomer.get("index.php")
+    newcomer.edit_session(f'"{tomorrow}"', f'"{today}"')     # same length, so PHP still reads the session
+    status, location, _ = newcomer.post("index_back.php", {"type-card-1": "1", "type-card-2": "0",
+                                                            "type-card-3": "0", "type-card-4": "0", "payment": ""})
+    check("a picked date that has become today is refused at payment",
+          status == 302 and "pick date" in location and order_count() == before, f"{status} {location}")
+
+    status, location, _ = customer.post("index_back.php", {"type-card-1": "35", "type-card-2": "0", "type-card-3": "0", "type-card-4": "0", "payment": ""})
+    check("the largest allowed quantity, 35, is accepted", status == 302 and goes_to(location, "up_payment.php")
+          and sql("SELECT total_quantity FROM ORDERS ORDER BY order_id DESC LIMIT 1") == [["35"]], f"{status} {location}")
+    customer.post("up_payment_back.php", {"back_payment": ""})
+
+
 def test_pay_later_and_cancel(customer, first_order_id, tomorrow):
     print("-- second order: pay later, then cancel")
     customer.book(tomorrow, kids=1)
@@ -745,12 +814,49 @@ def test_reception(confirm_id, today, tomorrow):
     def qr_status():
         return sql(f"SELECT qrcode_status FROM QR_CODE WHERE confirm_id={confirm_id}")
 
-    # The scanner page compares today with the date it is sent, which the
-    # real page reads from the QR code. These checks send that date directly.
-    check("a ticket dated tomorrow is refused today", "before the reserved date" in scan(confirm_id, tomorrow) and qr_status() == [["1"]])
-    check("a ticket dated today is marked as used", "Use QR-code success" in scan(confirm_id, today) and qr_status() == [["0"]])
-    check("scanning a used ticket is refused", "has been used" in scan(confirm_id, today))
+    # The form sends the visit date read from the QR code, but the server must
+    # use the date stored with the order. This ticket is for tomorrow.
+    check("a ticket for tomorrow is refused today", "before the reserved date" in scan(confirm_id, tomorrow) and qr_status() == [["1"]])
+    check("a ticket for tomorrow is refused even when the form claims it is for today",
+          "before the reserved date" in scan(confirm_id, today) and qr_status() == [["1"]])
+
+    # Move the visit to today in the database (and the slip to yesterday, so
+    # the order still counts as paid in time).
+    order_of_ticket = (f"(SELECT S.order_id FROM CONFIRM_SLIP C JOIN SLIP_OF_PAYMENT S USING (slip_id) "
+                       f"WHERE C.confirm_id={confirm_id})")
+    yesterday = (datetime.date.fromisoformat(today) - datetime.timedelta(days=1)).isoformat()
+    sql(f"UPDATE SLIP_OF_PAYMENT SET time_stamp='{yesterday}' WHERE order_id={order_of_ticket}")
+    sql(f"UPDATE ORDERS SET booking_date='{today}' WHERE order_id={order_of_ticket}")
+    check("a ticket for today is marked as used", "Use QR-code success" in scan(confirm_id, today) and qr_status() == [["0"]])
+    check("scanning a used ticket is refused", "has been used" in scan(confirm_id, today) and qr_status() == [["0"]])
+
+    # Two gates scan the same ticket at the same moment, several times over.
+    # Each gate has its own session, because PHP handles one session's
+    # requests one after the other. Exactly one scan may succeed each time.
+    # Timing decides whether the two requests really overlap, so this shows
+    # the result is right; it cannot force a collision.
+    second_gate = Browser("second gate")
+    second_gate.login("reception@example.com", "demo1234")
+    wrong_rounds = []
+    for round_number in range(4):
+        sql(f"UPDATE QR_CODE SET qrcode_status='1' WHERE confirm_id={confirm_id}")
+        bodies = at_the_same_time(
+            lambda: scan(confirm_id, today),
+            lambda: second_gate.post("scanner.php", {"saccount": confirm_id, "booking_date": today, "btaccept": ""})[2])
+        outcomes = sorted(("Use QR-code success" in body, "has been used" in body) for body in bodies)
+        if outcomes != [(False, True), (True, False)] or qr_status() != [["0"]]:
+            wrong_rounds.append((round_number, outcomes, qr_status()))
+    check("a ticket scanned at two gates at the same moment is accepted once", not wrong_rounds, wrong_rounds)
+
+    # A ticket whose day has passed is expired, even while its stored status
+    # still says "valid" (statuses are only updated when certain pages load).
+    sql(f"UPDATE QR_CODE SET qrcode_status='1' WHERE confirm_id={confirm_id}")
+    sql(f"UPDATE ORDERS SET booking_date='{yesterday}' WHERE order_id={order_of_ticket}")
+    check("a ticket whose day has passed is refused as expired",
+          "expired" in scan(confirm_id, yesterday) and qr_status() == [["1"]])
+
     check("scanning an unknown ticket is refused", "not found" in scan("999999", today))
+    check("a ticket number that is not a whole number is refused", "not found" in scan(f"{confirm_id}abc", today))
 
 
 def test_edit_profile(customer, picture):
@@ -817,10 +923,13 @@ def test_escaping(finance, picture, tomorrow):
     check("the summary page keeps the readable part of a value with a broken character",
           status == 200 and re.search(r"<option selected[^>]*>\s*Jan�\s*</option>", body) is not None)
 
-    # A value that is posted, kept in the session and printed on a later page.
-    visitor.post("index_back.php", {"date": script, "pick_date": ""})
-    status, _, body = visitor.get("index.php?status_date=1")
-    check("the home page shows a script posted as the visit date as text", status == 200 and script not in body and script_as_text in body)
+    # A script posted as the visit date. The date is printed on the home page
+    # once it is picked, but a value that is not a date is now refused before
+    # it is stored, so it never reaches the page at all.
+    status, location, _ = visitor.post("index_back.php", {"date": script, "pick_date": ""})
+    status_page, _, body = visitor.get("index.php?status_date=1")
+    check("a script posted as the visit date is refused and never printed",
+          status == 302 and "from tomorrow onward" in location and status_page == 200 and script not in body, f"{status} {location}")
 
     # Staff pages print the staff member's own name, and the slip list prints
     # each slip's file name. Put hostile text straight into the database to
@@ -963,6 +1072,7 @@ def main():
     test_ownership(newcomer, order_id, picture)
     test_upload_checks(customer, order_id)
     slip = test_slip_upload(customer, order_id, picture)
+    test_booking_limits(customer, today, tomorrow)
     test_pay_later_and_cancel(customer, order_id, tomorrow)
     finance, confirm_id = test_finance(customer, order_id, slip, tomorrow, picture)
     test_reception(confirm_id, today, tomorrow)

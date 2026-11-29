@@ -12,10 +12,25 @@ require_once('function.php');
 
 /*payment*/
 if (isset($_POST['payment'])) {
-    $num_card_1 = $_POST['type-card-1'];
-    $num_card_2 = $_POST['type-card-2'];
-    $num_card_3 = $_POST['type-card-3'];
-    $num_card_4 = $_POST['type-card-4'];
+    // The booking form limits each quantity to a whole number from 0 to 35,
+    // but only in the browser. A request can be sent without the form, so
+    // the same limits are checked here, where they cannot be skipped.
+    $quantities = [];
+    foreach (['type-card-1', 'type-card-2', 'type-card-3', 'type-card-4'] as $field) {
+        $quantity = ticket_quantity(isset($_POST[$field]) ? $_POST[$field] : '');
+        if ($quantity === false) {
+            redirect_to("index.php?error=Please enter a whole number of tickets from 0 to " . MAX_TICKETS_PER_TYPE . ".&status_date=Selected days ago");
+        }
+        $quantities[] = $quantity;
+    }
+    list($num_card_1, $num_card_2, $num_card_3, $num_card_4) = $quantities;
+
+    // The visit date was checked when it was picked, but check it again: a
+    // date picked yesterday for today is no longer bookable.
+    if (!isset($_SESSION['$date']) || !is_bookable_date($_SESSION['$date'])) {
+        redirect_to("index.php?error=Please pick date before booking the ticket!");
+    }
+
     if (((int)$num_card_1 == 0) and ((int)$num_card_2 == 0) and ((int)$num_card_3 == 0) and ((int)$num_card_4 == 0)) {
         header("Location: index.php?error=Please select the number of reservations.&status_date=Selected days ago");
         exit();
@@ -70,7 +85,6 @@ if (isset($_POST['payment'])) {
             $result = db_query($db_con, $sql, "s", $email);
             if (mysqli_num_rows($result) == 1) {
                 while ($row = mysqli_fetch_assoc($result)) {
-                    // echo "<script>alert('" . $row['first_name'] . "')</script>";
                     $v_user_id = $row['user_id'];
                 }
             }
@@ -110,7 +124,6 @@ if (isset($_POST['payment'])) {
             $result = db_query($db_con, $sql, "iii", $v_order_id, $v_id_t4, $v_q_type4);
         }
         $_SESSION['order_id'] = $v_order_id;
-        // header("Location: up_payment.php?ok=bro");
         header("Location: up_payment.php?status_payment=detail&".$_SESSION['order_id']."");
         exit();
     }
@@ -133,6 +146,11 @@ if (isset($_POST['pick_date'])) {
             header("Location: index.php?error=Please pick date before booking the ticket!");
             exit();
         }
+        // The calendar only offers dates from tomorrow onward, but the
+        // server has to check that itself.
+        if (!is_bookable_date($date_c)) {
+            redirect_to("index.php?error=Please pick a date from tomorrow onward.");
+        }
         $date = $_POST['date'];
         $sql_d = "SELECT * FROM ORDERS WHERE booking_date = ?";
         $result_d = db_query($db_con, $sql_d, "s", $date);
@@ -149,16 +167,6 @@ if (isset($_POST['pick_date'])) {
 }
 /*payment*/
 
-
-/* back*/
-if (isset($_POST['back'])) {
-    session_destroy();
-    unset($_SESSION['$date']);
-    unset($_SESSION['number_booking']);
-    redirect_to("index.php");
-}
-
-$result;
 function emptypick($data)
 {
     if (empty($data)) {

@@ -31,7 +31,6 @@ ob_start();
         body {
             background-image: url('https://ae01.alicdn.com/kf/HTB1ttqNbv5TBuNjSspmq6yDRVXa0/Home-decoration-deer-antler-white-wild-life-animal-black-background-Silk-Fabric-Poster-Print-DW335.jpg');
             background-repeat: no-repeat;
-            /* background-position: center; */
             background-size: 120% 120%;
             background-attachment: fixed;
             background-position-x: -40vh;
@@ -165,64 +164,6 @@ ob_start();
     </div>
     </div>
     <?php
-    // echo $img;
-    // echo "<div style='text-align: center;'>";
-    // echo "<h2>Edit Your Profile</h2>";
-
-    // echo " <form action='' method='POST' onsubmit='' name='edit' enctype='multipart/form-data'>";
-
-    // echo "<img src='user_images/" . $img . "' width='150' name='pic' height='150' style='border-radius: 50%;'>";
-    // echo "<br><br>";
-
-    // echo '<input type="file" name="user_img"  require accept="image/*">';
-    // echo "<input type='text' name='user_currentimg' value='$img' style='display:none;'>";
-    // echo "<br><br>";
-
-    // echo "<label>Id: $id </label><br>";
-    // echo "<br>";
-
-    // echo "<label>Role: $type </label><br>";
-    // echo "<br>";
-
-    // echo "<label>Year Of Birth: $year </label><br>";
-    // echo "<br><br>";
-
-    // echo "<label>First Name: </label><br>";
-    // echo "<input type='text' name='fname' value='$fname'>";
-    // echo "<br><br>";
-
-    // echo "<label>Last Name: </label><br>";
-    // echo "<input type='text' name='lname' value='$lname'>";
-    // echo "<br><br>";
-
-    // echo "<label>Telephone Number: </label><br>";
-    // echo "<input type='text' name='tel' value='$tel'>";
-    // echo "<br><br>";
-
-    // echo "<label>E-mail: </label><br>";
-    // echo "<input type='text' name='mail' value='$mail' disabled>";
-    // echo "<br><br>";
-
-    // echo "<label>New Password: </label><br>";
-    // echo "<input type='password' name='pass1'>";
-    // echo "<br><br>";
-    // echo "<label>Confirm Password: </label><br>";
-    // echo "<input type='password' name='pass2'>";
-    // echo "<br><br>";
-
-    // echo "<button type='submit' name='submit'>OK!</button>";
-    // echo "</form>";
-
-    // // $_SESSION['user_image'] = $img;
-    // echo "<h3><a href='index.php' style='color: blue;'>";
-    // echo "Go to index.php";
-    // echo "</a></h3>";
-
-    // echo "</div>";
-
-
-
-
     if (isset($_POST['submit'])) {
         // NEW USER IMG (POST METHOD)
         $new_img = isset($_FILES['user_img']['name']) ? $_FILES['user_img']['name'] : '';

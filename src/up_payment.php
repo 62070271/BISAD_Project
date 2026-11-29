@@ -131,12 +131,10 @@ require_role('Customer');
         </div>
         <div class="detail_payment pt-5">
             <?php
-            // session_start();
             $_SESSION['sum_price'] = 0;
             $_SESSION['total_quantity'] = 0;
             ?>
             <div class='card p-5 mb-5' style="width: 50rem; margin : auto;">
-                <!-- height: 32rem; -->
                 <div class="row">
                     <div class="col">
                         <h3 class="pb-3 rammeto" style="color:#395902;">Summary</h3>

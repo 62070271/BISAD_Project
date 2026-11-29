@@ -4,7 +4,6 @@
 
     // REGISTER
     
-    $result;
     function emtyInput($f_name, $l_name, $Tel, $email, $password, $Repassword, $yob) {
       if (empty($f_name) || empty($l_name) || empty($Tel) || empty($email) || empty($password) || empty($Repassword) || empty($yob)) {
         $result = true;
@@ -111,6 +110,47 @@
     // database would quietly read "12abc" as 12.
     function is_plain_id($value) {
       return (is_int($value) && $value >= 0) || (is_string($value) && ctype_digit($value));
+    }
+
+
+    // The most tickets of one type in one order. The booking form in
+    // index.php allows the same (max="35").
+    const MAX_TICKETS_PER_TYPE = 35;
+
+    // A ticket quantity from the booking form as a whole number from 0 to
+    // MAX_TICKETS_PER_TYPE, or false for anything else, such as "-5", "1e3",
+    // "2.5" or "abc". An empty box counts as 0, as it always has.
+    function ticket_quantity($value) {
+      if ($value === '') {
+        return 0;
+      }
+      if (!is_plain_id($value) || (int) $value > MAX_TICKETS_PER_TYPE) {
+        return false;
+      }
+      return (int) $value;
+    }
+
+    // True for a visit date written as YYYY-MM-DD that is a real calendar
+    // date from tomorrow onward, Bangkok time. The date picker on the home
+    // page offers the same range.
+    function is_bookable_date($value) {
+      // Check the shape first: exactly four digits, a dash, two digits, a
+      // dash, two digits, and nothing else. Anything else is refused before
+      // it reaches the date parser, which on PHP 8 stops the whole page with
+      // an error when the text contains a NUL byte. "\z" means the very end
+      // of the text; "$" would also accept a newline after the last digit.
+      if (!is_string($value) || !preg_match('/^\d{4}-\d{2}-\d{2}\z/', $value)) {
+        return false;
+      }
+      $zone = new DateTimeZone('Asia/Bangkok');
+      // "!" starts the time at midnight. Formatting the result again and
+      // comparing catches dates PHP would otherwise roll over, such as
+      // 2026-02-30 becoming 2026-03-02.
+      $date = DateTime::createFromFormat('!Y-m-d', $value, $zone);
+      if ($date === false || $date->format('Y-m-d') !== $value) {
+        return false;
+      }
+      return $date >= new DateTime('tomorrow', $zone);
     }
 
 
@@ -315,8 +355,6 @@
         $result2 = db_query($db_con, $sql2, 'isi', $confirm_id_use, $file_name, $user_id);
 
         if($result2){return true;}
-        
-        mysqli_close($db_con);
     }
 
 
@@ -330,7 +368,6 @@
       $result = db_query($db_con, $sql, 'i', $order_id);
       if($result){return true;}
       else{return false;}
-      mysqli_close($db_con);
     }
 
 
