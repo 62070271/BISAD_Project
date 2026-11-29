@@ -83,15 +83,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         }
 
-        /* body{
-            background-image: url('https://images.pexels.com/photos/33045/lion-wild-africa-african.jpg?auto=compress&cs=tinysrgb&dpr=3&h=750&w=1260');
-            background-size: cover;
-        } */
-
         .zoom {
             transition: transform .2s;
             /* Animation */
-            /* margin: 0 auto; */
         }
 
         .zoom:hover {
@@ -106,10 +100,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         .homepage_name {
             font-family: 'Rammetto One', cursive;
         }
-
-        /* #nav-link2 {
-            margin-left: 40px;
-        } */
 
         .container_table {
             width: 1200px;
@@ -171,10 +161,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     <div class="container  table-responsive" style="font-family: 'Kanit', sans-serif;">
 
-        <?php
-        // $QR = '<img src="https://chart.googleapis.com/chart?cht=qr&chl=Hello+World&chs=160x160&chld=L|0" class="qr-code img-thumbnail img-responsive">';
-        // echo $QR;
-        ?>
         <div class="row mb-5" style="min-height: 750px;">
             <h1 class="text-center my-4 rammeto ptyellow">Prove Statement</h1>
             <div class="col container_table">
@@ -182,7 +168,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 <table class="table table table-striped table-hover mb-5" style="z-index: 1; border-radius: 25px;">
 
                     <thead class="text-center table-dark" style="position: sticky;top: 0">
-                        <!-- <tr class="py-3" style="color:#FBB03B; background-color: #395902; font-size: 15px;"> -->
                         <tr class="py-3" style="font-size: 20px;">
                             <th class="t_header" scope="col">Order ID</th>
                             <th class="t_header" scope="col">Customer ID</th>
@@ -235,62 +220,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             function askFirst(form) {
                 return confirm(form.dataset.question + "\nOrder ID: " + form.dataset.order + "\nSlip ID: " + form.dataset.slip);
             }
-            // function fong()
-            // {
-            //     setTimeout(function(){console.log(document.getElementById('Deny').href ='prove.php')}, 2000);
-            // }
         </script>
 
     </div>
-
-
-    <!-- INSERT PICTURE -->
-    <!-- <div class="contaienr">
-        
-        <form action="prove.php" method="post" enctype="multipart/form-data">
-            Select image to upload:
-            <input type="file" name="pic" require accept="image/*">
-            <input type="submit" value="Upload" name="submit">
-        </form>
-    </div> -->
-
-    <?php
-    // if (isset($_POST['submit']))
-    // {
-    //     $upload = $_FILES['pic']['name'];
-
-    //     if($upload != "")
-    //     {
-    //         // File contain pictures
-    //         $path = "images/";
-
-    //         // Cut file name
-    //         $type = strrchr($_FILES['pic']['name'], '.');
-
-    //         // Set date
-    //         date_default_timezone_set('Asia/Bangkok');
-    //         $date = date("Ymd");
-
-    //         $numrand = (mt_rand());
-    //         // Set New name picture
-    //         $newName =  $date . $numrand . $type;
-    //         $pathCopy = $path . $newName;
-    //         $pathLink = 'images/' . $newName;
-
-    //         // move file to File contain pictures
-    //         move_uploaded_file($_FILES['pic']['tmp_name'], $pathCopy);
-
-    //         // Insert to db
-    //         $sql = "INSERT INTO SLIP_OF_PAYMENT (picture, time_stamp, order_id)
-    //                 VALUES ('$newName', '$date', '1')";
-
-    //         $result = mysqli_query($db_con, $sql) or die ("Error in query: $sql " . mysqli_error($db_con));
-
-    //         mysqli_close($db_con);
-    //     }
-    // }
-    ?>
-
 
 </body>
 <!-- Footer -->

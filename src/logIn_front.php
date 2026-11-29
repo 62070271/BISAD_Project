@@ -37,10 +37,6 @@ if (isset($_GET["error"])) {
             scroll-behavior: smooth;
         }
 
-        /* .show_calendar {
-            display: none;
-        } */
-
         body {
             background-image: url(Web_Image/lion-width4000__heal.png);
             background-repeat: no-repeat;
@@ -55,13 +51,6 @@ if (isset($_GET["error"])) {
             overflow: hidden;
             position: relative;
         }
-
-        /* .center {
-            display: block;
-            margin-left: auto;
-            margin-right: auto;
-            width: 50%;
-        } */
     </style>
 </head>
 
@@ -87,8 +76,6 @@ if (isset($_GET["error"])) {
     </nav>
     <div class="container">
         <div class='row d-flex justify-content-center align-self-center'>
-            <!-- <div class='col-8'> -->
-            <!-- <div class='row mt-5'> -->
             <div class="card my-4" style="width: 750px;">
                 <div class="row">
                     <div class="card-img-left m-0 p-0 col-4">

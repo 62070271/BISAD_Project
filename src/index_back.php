@@ -85,7 +85,6 @@ if (isset($_POST['payment'])) {
             $result = db_query($db_con, $sql, "s", $email);
             if (mysqli_num_rows($result) == 1) {
                 while ($row = mysqli_fetch_assoc($result)) {
-                    // echo "<script>alert('" . $row['first_name'] . "')</script>";
                     $v_user_id = $row['user_id'];
                 }
             }
@@ -125,7 +124,6 @@ if (isset($_POST['payment'])) {
             $result = db_query($db_con, $sql, "iii", $v_order_id, $v_id_t4, $v_q_type4);
         }
         $_SESSION['order_id'] = $v_order_id;
-        // header("Location: up_payment.php?ok=bro");
         header("Location: up_payment.php?status_payment=detail&".$_SESSION['order_id']."");
         exit();
     }
@@ -169,16 +167,6 @@ if (isset($_POST['pick_date'])) {
 }
 /*payment*/
 
-
-/* back*/
-if (isset($_POST['back'])) {
-    session_destroy();
-    unset($_SESSION['$date']);
-    unset($_SESSION['number_booking']);
-    redirect_to("index.php");
-}
-
-$result;
 function emptypick($data)
 {
     if (empty($data)) {

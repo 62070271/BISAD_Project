@@ -67,17 +67,8 @@ if (isset($_GET['msg'])) {
             scroll-behavior: smooth;
         }
 
-        /* .show_calendar {
-            display: none;
-        } */
-
         body {
             background-color: black;
-            /* background-image: url(Web_Image/cat1920x1080.png);
-            background-repeat: no-repeat;
-            background-position: top -90px right -90px;
-            background-size: cover;
-            background-attachment: fixed; */
         }
 
         .carousel,
@@ -96,7 +87,6 @@ if (isset($_GET['msg'])) {
         }
 
         .circle_img {
-            /* vertical-align: middle; */
             object-fit: none;
             display: block;
             margin-left: auto;
@@ -109,11 +99,6 @@ if (isset($_GET['msg'])) {
         a:link {
             text-decoration: none;
         }
-
-        /* .fl_row {
-            --bs-gutter-x: 0rem;
-            --bs-gutter-y: 0rem;
-        } */
     </style>
     <!-- icon -->
     <link rel="shortcut icon" type="image/x-icon" class="rounded-circle" href="Web_Image/Logo_Web.ico" />
@@ -187,8 +172,6 @@ if (isset($_GET['msg'])) {
             <button type="button" data-bs-target="#carouselExampleDark" data-bs-slide-to="0" class="active" aria-current="true" aria-label="Slide 1"></button>
             <button type="button" data-bs-target="#carouselExampleDark" data-bs-slide-to="1" aria-label="Slide 2"></button>
             <button type="button" data-bs-target="#carouselExampleDark" data-bs-slide-to="2" aria-label="Slide 3"></button>
-            <!-- <button type="button" data-bs-target="#carouselExampleDark" data-bs-slide-to="2"
-                aria-label="Slide 3"></button> -->
         </div>
         <div class="carousel-inner img-fluid">
             <div class="carousel-item active" data-bs-interval="6000">
@@ -203,13 +186,6 @@ if (isset($_GET['msg'])) {
                 <img src="Web_Image/pexels-diego-madrigal-2062314.jpg" class="d-block w-100" alt="...">
                 <div class="carousel-caption d-none d-md-block"></div>
             </div>
-            <!-- <div class="carousel-item">
-            <img src="..." class="d-block w-100" alt="...">
-            <div class="carousel-caption d-none d-md-block">
-              <h5>Third slide label</h5>
-              <p>Some representative placeholder content for the third slide.</p>
-            </div>
-          </div> -->
         </div>
         <button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleDark" data-bs-slide="prev">
             <span class="carousel-control-prev-icon" aria-hidden="true"></span>
@@ -224,7 +200,6 @@ if (isset($_GET['msg'])) {
         <div class="row" style="margin-top: 5vw">
             <div class="col" style="text-align: center;">
                 <h1 style="text-align: center;" class="homepage_name1 text-warning rammeto ptyellow">Book Tickets</h1>
-                <!-- <h2 style="text-align: center;" class="homepage_name2 text-warning">เลือกบัตร</h2> -->
             </div>
         </div>
         <div class="row mt-5" style="text-align: center;">
@@ -239,7 +214,6 @@ if (isset($_GET['msg'])) {
             }
             // Show the ticket form only when a date really has been picked.
             if (isset($_GET["status_date"]) && isset($_SESSION['$date']) && isset($_SESSION['number_booking'])) {
-                // echo '<style>.homepage_name1 {display: none;}</style>';
                 echo '<style>.homepage_name2 {display: inline;}</style>';
                 echo '<style>.br-display {display: none;}</style>';
                 echo '<style>.show_calendar {display: none;}</style>';
@@ -265,7 +239,6 @@ if (isset($_GET['msg'])) {
                             <label for="datepicker">Enter Date : <span class="form-text text-danger">หมายเหตุ
                                     การจองบัตรต้องเลือกก่อน&nbsp1&nbspวันก่อนมาเข้าชม.</span></label>
                             <input class="datepicker form-control" name="date" id="date" aria-owns="date_1_root" aria-hidden='false' placeholder="pick date">
-                            <!-- <div class="form-text text-danger">หมายเหตุ การจองบัตรต้องเลือกก่อน&nbsp1&nbspวันก่อนมาเข้าชม.</div> -->
                             <div class="row">
                                 <div class="col-10">
                                 </div>
@@ -298,7 +271,6 @@ if (isset($_GET['msg'])) {
                             $result = db_query($db_con, $sql);
                             $check_row = mysqli_num_rows($result);
                             while ($row = mysqli_fetch_assoc($result)) {
-                                // echo "<script>alert('" . $row['first_name'] . "')</script>";
                                 $_SESSION['card_detail_1'] = $row['description'];
                                 $_SESSION['card_price_1'] = $row['price'];
                                 $_SESSION['ticket_kid_1'] = $row['ticket_id'];
@@ -307,7 +279,6 @@ if (isset($_GET['msg'])) {
                             $result = db_query($db_con, $sql);
                             $check_row = mysqli_num_rows($result);
                             while ($row = mysqli_fetch_assoc($result)) {
-                                // echo "<script>alert('" . $row['first_name'] . "')</script>";
                                 $_SESSION['card_detail_2'] = $row['description'];
                                 $_SESSION['card_price_2'] = $row['price'];
                                 $_SESSION['ticket_adult_1'] = $row['ticket_id'];
@@ -316,7 +287,6 @@ if (isset($_GET['msg'])) {
                             $result = db_query($db_con, $sql);
                             $check_row = mysqli_num_rows($result);
                             while ($row = mysqli_fetch_assoc($result)) {
-                                // echo "<script>alert('" . $row['first_name'] . "')</script>";
                                 $_SESSION['card_detail_3'] = $row['description'];
                                 $_SESSION['card_price_3'] = $row['price'];
                                 $_SESSION['ticket_kid_2'] = $row['ticket_id'];
@@ -325,7 +295,6 @@ if (isset($_GET['msg'])) {
                             $result = db_query($db_con, $sql);
                             $check_row = mysqli_num_rows($result);
                             while ($row = mysqli_fetch_assoc($result)) {
-                                // echo "<script>alert('" . $row['first_name'] . "')</script>";
                                 $_SESSION['card_detail_4'] = $row['description'];
                                 $_SESSION['card_price_4'] = $row['price'];
                                 $_SESSION['ticket_adult_2'] = $row['ticket_id'];
@@ -348,7 +317,6 @@ if (isset($_GET['msg'])) {
                                         </h5>
                                     </div>
                                     <div class="col-price" style="width: 10%;">
-                                        <!-- <label for="type-card-1">number:</label> -->
                                         <input class="type-card-1" type="number" step="1" min="0" value="0" max="35" name="type-card-1" id="type-card-1">
                                     </div>
                                 </div>
@@ -369,7 +337,6 @@ if (isset($_GET['msg'])) {
                                         </h5>
                                     </div>
                                     <div class="col-price" style="width: 10%;">
-                                        <!-- <label for="type-card-1">number:</label> -->
                                         <input class="type-card-2" type="number" step="1" min="0" value="0" max="35" name="type-card-2" id="type-card-2">
                                     </div>
                                 </div>
@@ -390,7 +357,6 @@ if (isset($_GET['msg'])) {
                                         </h5>
                                     </div>
                                     <div class="col-price" style="width: 10%;">
-                                        <!-- <label for="type-card-1">number:</label> -->
                                         <input class="type-card-3" type="number" step="1" min="0" value="0" max="35" name="type-card-3" id="type-card-3">
                                     </div>
                                 </div>
@@ -412,7 +378,6 @@ if (isset($_GET['msg'])) {
                                         </h5>
                                     </div>
                                     <div class="col-price" style="width: 10%;">
-                                        <!-- <label for="type-card-1">number:</label> -->
                                         <input class="type-card-4" type="number" step="1" min="0" value="0" max="35" name="type-card-4" id="type-card-4">
                                     </div>
                                 </div>
@@ -420,8 +385,6 @@ if (isset($_GET['msg'])) {
 
                             <div class="row" style="padding-left: 35px;">
                                 <div class="col-8"></div>
-                                <!-- <div class='col-1 d-grid gap-2 d-md-flex justify-content-md-end'>
-                                    </div> -->
                                 <div class="col-4 d-flex justify-content-end">
                                     <form action="index_back.php" method="POST" name="book" onsubmit="return validateForm()">
                                         <button class="btn btn-secondary mt-3 rammeto" type="submit" name="back" style="margin-right: 8px;">Back</button>
@@ -496,7 +459,6 @@ if (isset($_GET['msg'])) {
 
                 </div>
             </div>
-            <!-- <div id='content-3' style='height: 10px;'></div> -->
             <div id='content-3' class="row mt-5 mb-1">
                 <h2 class=" mt-5 text-center rammeto ptyellow lh-base">Blue zone</h2>
                 <div class="col-6" style="height: 40rem;">
@@ -590,13 +552,11 @@ if (isset($_GET['msg'])) {
                 // An integer (positive/negative) sets it relative to today.
                 min: 1,
                 // `true` sets it to today. `false` removes any limits.
-                // max: 15
                 inline: true,
                 sideBySide: true,
                 closeOnSelect: false,
                 closeOnClear: false,
                 today: ''
-                // close: false
             });
             var picker = $input.pickadate('picker');
             picker.$node.addClass('picker__input--active picker__input--target');

@@ -4,7 +4,6 @@
 
     // REGISTER
     
-    $result;
     function emtyInput($f_name, $l_name, $Tel, $email, $password, $Repassword, $yob) {
       if (empty($f_name) || empty($l_name) || empty($Tel) || empty($email) || empty($password) || empty($Repassword) || empty($yob)) {
         $result = true;
@@ -351,8 +350,6 @@
         $result2 = db_query($db_con, $sql2, 'isi', $confirm_id_use, $file_name, $user_id);
 
         if($result2){return true;}
-        
-        mysqli_close($db_con);
     }
 
 
@@ -366,7 +363,6 @@
       $result = db_query($db_con, $sql, 'i', $order_id);
       if($result){return true;}
       else{return false;}
-      mysqli_close($db_con);
     }
 
 

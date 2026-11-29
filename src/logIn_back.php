@@ -12,8 +12,6 @@
             exit();
         }
 
-        // userLogin($db_con, $email, $pass);
-
         // Find the account by email only. The stored password is a one-way
         // hash, so it cannot be matched inside the SQL: password_verify()
         // hashes what was typed the same way and compares the two.
@@ -35,16 +33,8 @@
 
             $_SESSION['success'] = "You are now logged in.";
             redirect_to("index.php?status=loggedIn");
-            // if (isset($_SESSION['type_user']) == 'Customer') {
-            //     header("Location: index.php?status=loggedIn");
-            // }
-            // if (isset($_SESSION['type_user']) == 'Financual') {
-            //     header("Location: prove.php?status=loggedIn");
-            // }
-            
         }
         else {
-            // $_SESSION['error'] = "";
             redirect_to("logIn_front.php?error=Wrongemailorpassword!");
         }
     }
@@ -53,7 +43,6 @@
         exit();
     }
 
-    $result;
     function emptyLogin($email, $pass) {
     if (empty($email) || empty($pass) ) {
         $result = true;
