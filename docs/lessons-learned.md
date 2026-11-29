@@ -54,7 +54,7 @@ The last section, [Found while fixing](#found-while-fixing), records mistakes ma
 
 **Why it matters.** Anyone who knew the address could approve payment slips.
 
-**Better practice.** Put access control in one file that every page includes first, and make every redirect stop the page (`header()` followed by `exit`). Here that file is `src/auth.php`, with `require_role('Financial')` at the top of each staff page.
+**Better practice.** Put access control in one file that every page includes first, and make every redirect stop the page (`header()` followed by `exit`). Here that file is `src/auth.php`, and each page starts by naming the role it serves: `require_role('Financial')` on the slip review and summary pages, `require_role('Reception')` on the scanner, and `require_role('Customer')` on the customer's pages.
 
 **Status.** Fixed by [#4](https://github.com/62070271/BISAD_Project/pull/4).
 
