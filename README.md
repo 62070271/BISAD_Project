@@ -2,9 +2,9 @@
 
 A web app for booking and checking entrance tickets for a fictional zoo. Customers pick a visit date, order tickets and upload a bank-transfer slip. A finance user reviews the slip, the system then issues a QR code ticket, and a reception user scans it at the gate.
 
-Group project for the course 06026112 Business System Analysis and Design (BISAD) at King Mongkut's Institute of Technology Ladkrabang (KMITL), built in April–May 2021. Instructor: Asst. Prof. Manop Phankokkruad, Ph.D.
+Group project for the course Business System Analysis and Design (BISAD) at KMITL. See [Course and team](#course-and-team) for details.
 
-The app's user interface is partly in Thai. Most of the code in `src/` is as it was written in 2021. Its known weaknesses are being fixed one at a time (see [Changes made after the course](#changes-made-after-the-course)); read [Known limitations](#known-limitations) before reusing any of it.
+The app's user interface is partly in Thai. Most of the code in `src/` is as it was written in 2021. A review in 2026 fixed its most serious weaknesses and recorded every mistake it found, with the better approach, in [Lessons learned](#lessons-learned). Read [Known limitations](#known-limitations) before reusing any of the code.
 
 ## Features
 
@@ -79,6 +79,8 @@ Bootstrap, Popper, Instascan and some jQuery versions are loaded from CDNs. pick
 │   └── seed.sql            Demo data (4 ticket types and 3 demo accounts)
 ├── tests/
 │   └── smoke_test.py       End-to-end test that walks all three roles through the app
+├── docs/
+│   └── lessons-learned.md  Mistakes found in the project, and what to do instead
 └── src/                    The web app
     ├── index.php           Home page and ticket booking
     ├── *_front.php         Pages with forms (log in, sign up, upload slip, summary)
@@ -171,13 +173,26 @@ It also checks that every file a page links to exists with exactly the same spel
 
 The test wipes the database and imports the demo data again before it starts, which is why the `--reset-db` flag is required. When every check passes it cleans up after itself; when one fails it leaves the data in place so you can look at it. It does not cover what needs a real browser: the date picker, the camera scanner and how the pages look.
 
+## Lessons learned
+
+Reviewing the project in 2026 turned up mistakes in its security, its code structure and the way the work was organised. [docs/lessons-learned.md](docs/lessons-learned.md) records each one with what happened, why it matters and what to do instead. Some are fixed and link to the pull request that explains the fix. Others are kept as they were written in 2021, with the better approach described, because changing them would mean rewriting the project. The main ones:
+
+- **Security:** SQL built by joining strings, passwords stored as plain text, pages that did not check who was asking, uploads that could run code on the server, and a payment approval that another website could trigger. All fixed.
+- **Trusting the browser:** limits on ticket quantities and dates that only the browser checks, and a QR ticket that holds readable, guessable data.
+- **Code structure:** a page layout copied into every page, files that mix HTML, SQL and logic, and prices written into the code.
+- **Working practice:** a password and personal data committed to a public repository, no tests, and commit messages that say nothing.
+- **Found while fixing:** mistakes made during the 2026 work and what caught them, including two that a code review by a different tool found after several other reviews had missed them.
+
 ## Known limitations
 
-Most of the code in `src/` is as it was written in 2021, as a record of what we learned. The weaknesses below have not been fixed yet, and they make it unsuitable for a real system.
+Most of the code in `src/` is as it was written in 2021, as a record of what we learned. The weaknesses below have not been fixed yet, and they make it unsuitable for a real system. [Lessons learned](docs/lessons-learned.md) explains each one and the better approach.
 
-- **Most forms are not protected against forged requests (CSRF).** Approving and rejecting a slip is protected. Cancelling an order, uploading a slip, editing a profile, booking and the scanner form are not yet.
+- **Most forms are not protected against forged requests (CSRF).** Approving and rejecting a slip is protected. Logging in, signing up, logging out, cancelling an order, uploading a slip, editing a profile, booking and the scanner form are not yet.
 - **The camera scanner has not been tried with a real camera since 2021.** Its library, Instascan, can be downloaded again and the page no longer needs a second camera, but Instascan is no longer maintained and the test script cannot use a camera.
 - **Ticket quantity and booking date limits are only checked in the browser**, and there is no limit on visitors per day.
+- **The QR ticket holds readable text with a guessable number**, and the scanner trusts it.
+- **Order and ticket statuses change only when someone opens a page**, so a ticket whose date has passed is still accepted until the customer's order history is opened.
+- **Prices are written into the summary page's code**, so changing a price in the database makes the daily summary wrong.
 
 ## Changes made after the course
 
@@ -225,11 +240,16 @@ These changes tidy the repository and replace sensitive data. They do not change
 
 Pictures in `src/Web_Image/` whose names start with `pexels-` are from [Pexels](https://www.pexels.com/), by Diego Madrigal, Luis Ruiz and Magda Ehlers. The other pictures in `src/Web_Image/`, the pictures the pages load from external sites, and the bank logo on the payment page belong to their respective copyright and trademark owners and are used for educational purposes only.
 
-## Team
+## Course and team
 
-| Name | Student ID | GitHub |
-| --- | --- | --- |
-| Punlawat Leecharoen | 62070256 | [@PlaiPunlawat](https://github.com/PlaiPunlawat) |
-| Weeravat Buachoom | 62070271 | [@62070271](https://github.com/62070271) |
-| Smith Cheablam | 62070276 | [@meior2543](https://github.com/meior2543) |
-| Siripakorn Warawunsunthara | 62070280 | [@FongSW](https://github.com/FongSW) |
+- **Course:** 06026112 Business System Analysis and Design (BISAD)
+- **Institution:** School of Information Technology, King Mongkut's Institute of Technology Ladkrabang (KMITL)
+- **Instructor:** Asst. Prof. Manop Phankokkruad, Ph.D.
+- **Term:** second semester of academic year 2020 (April–May 2021)
+
+| Name | Student ID |
+| --- | --- |
+| Punlawat Leecharoen | 62070256 |
+| Weeravat Buachoom | 62070271 |
+| Smith Cheablam | 62070276 |
+| Siripakorn Warawunsunthara | 62070280 |
