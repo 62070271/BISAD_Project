@@ -31,13 +31,6 @@ require_role('Financial');
     <!-- Font Rammetto -->
     <link href="https://fonts.googleapis.com/css2?family=Rammetto+One&display=swap" rel="stylesheet">
     <style>
-        /* body {
-            background-image: url('https://images.pexels.com/photos/33045/lion-wild-africa-african.jpg?auto=compress&cs=tinysrgb&dpr=2&h=650&w=940');
-            background-repeat: no-repeat;
-            background-position: center center;
-            background-size: cover;
-            background-attachment: fixed;
-        } */
     </style>
 </head>
 
@@ -81,7 +74,6 @@ require_role('Financial');
     $date = date("Y-m-d");
     $current_year = date("Y");
 
-    // echo $date;
     // The chosen month and day come from the address. Only plain text is
     // accepted: ?month[]=5 would arrive as an array, which cannot be printed.
     $chosen_month = (isset($_GET['month']) && is_string($_GET['month'])) ? $_GET['month'] : null;
@@ -108,10 +100,6 @@ require_role('Financial');
         $totalQuantity = 0;
         $totalPrice = 0;
     }
-    // if (isset($_GET['logout'])) {
-    //     unset($_SESSION['email']);
-    //     header("Location: logIn_front.php");
-    // }
     ?>
     <div class="container py-5 my-3">
         <form action="summary_back.php" method="GET">
@@ -308,49 +296,11 @@ require_role('Financial');
                                             echo '<td class="text-center">' . 0 . '</td>';
                                             echo "</tr>";
                                         }
-                                        // $i = 1;
-                                        // if ($check_row > 0) {
-                                        //     while ($row = mysqli_fetch_assoc($result)) {
-
-
-                                        //         if ($i == 1) {
-                                        //             echo "<tr>";
-                                        //             echo '<th scope="row" class="kanit">เด็กชาวไทย</th>';
-                                        //             echo '<td class="text-center">' . $row['countType'] . '</td>';
-                                        //             echo '<td class="text-center">' . $row['countType'] * $row['price'] * 1.07 . '</td>';
-                                        //             echo "</tr>";
-                                        //             $i++;
-                                        //         } else if ($i == 2) {
-                                        //             echo "<tr>";
-                                        //             echo '<th scope="row" class="kanit">ผู้ใหญ่ชาวไทย</th>';
-                                        //             echo '<td class="text-center">' . $row['countType'] . '</td>';
-                                        //             echo '<td class="text-center">' . $row['countType'] * $row['price'] * 1.07 . '</td>';
-                                        //             echo "</tr>";
-                                        //             $i++;
-                                        //         } else if ($i == 3) {
-                                        //             echo "<tr>";
-                                        //             echo '<th scope="row" class="kanit">เด็กชาวต่างชาติ</th>';
-                                        //             echo '<td class="text-center">' . $row['countType'] . '</td>';
-                                        //             echo '<td class="text-center">' . $row['countType'] * $row['price'] * 1.07 . '</td>';
-                                        //             $i++;
-                                        //             echo "</tr>";
-                                        //         } else if ($i == 4) {
-                                        //             echo "<tr>";
-                                        //             echo '<th scope="row" class="kanit">ผู้ใหญ่ชาวต่างชาติ</th>';
-                                        //             echo '<td class="text-center">' . $row['countType'] . '</td>';
-                                        //             echo '<td class="text-center">' . $row['countType'] * $row['price'] * 1.07 . '</td>';
-                                        //             echo "</tr>";
-                                        //             $i = 1;
-                                        //         }
-                                        //     }
-                                        // }
                                         ?>
                                     </tbody>
                                 </table>
 
-                                <!-- <h6 class="pl-2 pb-2">Number of Search Results : 998</h6> -->
                                 <div class="row pb-3 mt-3">
-                                    <!-- <button name="submit" type="submit" class="btn btn-success ">Save</button> -->
                                 </div>
 
                             </div>

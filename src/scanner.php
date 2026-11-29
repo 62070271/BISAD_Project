@@ -149,12 +149,6 @@ $user_image = $_SESSION['user_image'];
                   echo "</script>";
                 }
               }
-
-              // if ($db_con->query($sql) === TRUE) {
-              //   echo "Record deleted successfully";
-              // } else {
-              //   echo "Error deleting record: " . $db_con->error;
-              // }
             }
             mysqli_close($db_con);
             ?>
@@ -173,8 +167,6 @@ $user_image = $_SESSION['user_image'];
     });
 
     scanner.addListener('scan', function(content) {
-      // document.getElementById("pscan").innerHTML = content;
-
       spldata = content.split(",");
       document.getElementById("saccount").value = spldata[0];
       // textContent shows the scanned text as plain text. innerHTML would let

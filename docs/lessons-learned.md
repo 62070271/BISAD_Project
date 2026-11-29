@@ -27,7 +27,7 @@ The submitted version is tagged [`v1.0-coursework-2021`](https://github.com/6207
 | 13 | The page layout is copied into every page | Kept, documented |
 | 14 | Pages mix HTML, SQL and logic, and names follow no convention | Kept, documented |
 | 15 | Prices and ticket ids are written into the code | Kept, documented |
-| 16 | Old code was commented out instead of deleted | Planned |
+| 16 | Old code was commented out instead of deleted | Fixed (dead code removal) |
 | 17 | The repository held uploads, caches and secrets | Fixed ([#3](https://github.com/62070271/BISAD_Project/pull/3)) |
 | 18 | Nobody else could run the project | Fixed ([#3](https://github.com/62070271/BISAD_Project/pull/3), [#8](https://github.com/62070271/BISAD_Project/pull/8)) |
 | 19 | There were no tests | Fixed ([#8](https://github.com/62070271/BISAD_Project/pull/8)) |
@@ -245,13 +245,13 @@ $ticket_code = bin2hex(random_bytes(16));   // 32 random characters, impossible 
 
 ### 16. Old code was commented out instead of deleted
 
-**What happened.** More than 100 lines of old code are commented out, the largest blocks in `src/Editprofile.php`, `src/Summary_front.php` and `src/prove.php`. Some live code can never run: the `back` handler at the end of `src/index_back.php`, and `mysqli_close()` calls after `return` in `src/function.php`.
+**What happened.** Old code was kept by commenting it out instead of deleting it: a whole earlier version of the profile form in `src/Editprofile.php`, an old summary table in `src/Summary_front.php`, a disabled upload form in `src/prove.php`, unused CSS rules, and single lines such as `// header("Location: up_payment.php?ok=bro");`. Some live code could never run: the `back` handler at the end of `src/index_back.php`, a `mysqli_close()` after the `return` statements in two functions of `src/function.php`, and stray `$result;` statements that do nothing.
 
-**Why it matters.** A reader cannot tell what still runs, and comments go stale.
+**Why it matters.** A reader cannot tell what still runs, and commented-out code goes stale: much of it no longer matched the code around it.
 
-**Better practice.** Delete code that is no longer used. Git keeps every old version.
+**Better practice.** Delete code that is no longer used. Git keeps every old version, so nothing is lost: `git log -p -- <file>` or the `v1.0-coursework-2021` tag shows it.
 
-**Status.** Planned.
+**Status.** Fixed by the pull request "Remove commented-out and unreachable code". It deleted 273 lines across 11 files and added none. Explanatory comments were kept. The pages were compared before and after: once comments and whitespace are ignored, all 39 pages captured are identical.
 
 ## Working practice
 
