@@ -97,6 +97,7 @@ Bootstrap, Popper, Instascan and some jQuery versions are loaded from CDNs. pick
 ├── docs/
 │   ├── lessons-learned.md  Mistakes found in the project, and what to do instead
 │   └── screenshots/        Pictures used in this README
+├── LICENSE                 MIT License for the group's code
 └── src/                    The web app
     ├── index.php           Home page and ticket booking
     ├── *_front.php         Pages with forms (log in, sign up, upload slip, summary)
@@ -259,7 +260,7 @@ These changes tidy the repository and replace sensitive data. They do not change
 | [pickadate.js](https://amsul.ca/pickadate.js/) | 3.6.4 | MIT | `src/Datepicka_Fong.S.W/lib/` |
 | [jQuery](https://jquery.com/) | 3.5.1 | MIT | `src/Datepicka_Fong.S.W/jquery.min.js` |
 | [Bootstrap](https://getbootstrap.com/) | 5.0.0-beta3 | MIT | Loaded from a CDN |
-| [Instascan](https://github.com/schmich/instascan) | Not pinned | MIT | Loaded from a CDN |
+| [Instascan](https://github.com/schmich/instascan) | Fixed commit of [instascan-builds](https://github.com/schmich/instascan-builds) | MIT | Loaded from a CDN |
 
 Pictures in `src/Web_Image/` whose names start with `pexels-` are from [Pexels](https://www.pexels.com/), by Diego Madrigal, Luis Ruiz and Magda Ehlers. The other pictures in `src/Web_Image/`, the pictures the pages load from external sites, and the bank logo on the payment page belong to their respective copyright and trademark owners and are used for educational purposes only.
 
@@ -276,3 +277,9 @@ Pictures in `src/Web_Image/` whose names start with `pexels-` are from [Pexels](
 | Weeravat Buachoom | 62070271 |
 | Smith Cheablam | 62070276 |
 | Siripakorn Warawunsunthara | 62070280 |
+
+## License
+
+The code written for this project is released under the [MIT License](LICENSE).
+
+The license covers that code only. The libraries listed under [Libraries and credits](#libraries-and-credits) keep their own licenses, and the license does not cover any pictures, including those in `src/Web_Image/` and `docs/screenshots/`.
