@@ -6,7 +6,6 @@ Each lesson has a status:
 
 - **Fixed:** the current code no longer has the problem. The pull request that fixed it explains the change in detail.
 - **Kept, documented:** the original design is still in the code, because changing it would mean rewriting the project rather than improving it. The better approach is described here.
-- **Planned:** not fixed yet, and the fix is small enough that it will be.
 
 The submitted version is tagged [`v1.0-coursework-2021`](https://github.com/62070271/BISAD_Project/tree/v1.0-coursework-2021). To see everything that changed since, compare it with the current code: [v1.0-coursework-2021...main](https://github.com/62070271/BISAD_Project/compare/v1.0-coursework-2021...main).
 
@@ -20,14 +19,14 @@ The submitted version is tagged [`v1.0-coursework-2021`](https://github.com/6207
 | 6 | Text from users was printed as HTML | Fixed ([#9](https://github.com/62070271/BISAD_Project/pull/9)) |
 | 7 | Approving a payment was a link, and could happen twice | Fixed ([#11](https://github.com/62070271/BISAD_Project/pull/11)) |
 | 8 | A new order's number was found by asking for "the newest order" | Fixed ([#11](https://github.com/62070271/BISAD_Project/pull/11)) |
-| 9 | The server trusted the browser's limits | Fixed (server-side booking checks) |
+| 9 | The server trusted the browser's limits | Fixed ([#13](https://github.com/62070271/BISAD_Project/pull/13)) |
 | 10 | Only one form is protected against forged requests | Kept, documented |
 | 11 | The QR ticket is readable and guessable | Kept, documented |
-| 12 | Statuses change only when someone opens a page | Partly fixed (server-side booking checks) |
+| 12 | Statuses change only when someone opens a page | Partly fixed ([#11](https://github.com/62070271/BISAD_Project/pull/11), [#13](https://github.com/62070271/BISAD_Project/pull/13)) |
 | 13 | The page layout is copied into every page | Kept, documented |
 | 14 | Pages mix HTML, SQL and logic, and names follow no convention | Kept, documented |
 | 15 | Prices and ticket ids are written into the code | Kept, documented |
-| 16 | Old code was commented out instead of deleted | Fixed (dead code removal) |
+| 16 | Old code was commented out instead of deleted | Fixed ([#14](https://github.com/62070271/BISAD_Project/pull/14)) |
 | 17 | The repository held uploads, caches and secrets | Fixed ([#3](https://github.com/62070271/BISAD_Project/pull/3)) |
 | 18 | Nobody else could run the project | Fixed ([#3](https://github.com/62070271/BISAD_Project/pull/3), [#8](https://github.com/62070271/BISAD_Project/pull/8)) |
 | 19 | There were no tests | Fixed ([#8](https://github.com/62070271/BISAD_Project/pull/8)) |
@@ -146,7 +145,7 @@ function ticket_quantity($value) {
 
 A check like `(int) $value` alone is not enough: PHP reads `"1e3"` as 1000 and `"2.5"` as 2, so the value has to be checked as text first.
 
-**Status.** Fixed by the pull request "Check bookings and tickets on the server". `src/index_back.php` refuses a quantity that is not a whole number from 0 to 35, and a visit date that is not a real date from tomorrow onward, both when the date is picked and again at payment. The scanner reads the visit date from the database.
+**Status.** Fixed by [#13](https://github.com/62070271/BISAD_Project/pull/13). `src/index_back.php` refuses a quantity that is not a whole number from 0 to 35, and a visit date that is not a real date from tomorrow onward, both when the date is picked and again at payment. The scanner reads the visit date from the database.
 
 ### 10. Only one form is protected against forged requests
 
@@ -198,7 +197,7 @@ $ticket_code = bin2hex(random_bytes(16));   // 32 random characters, impossible 
 
 **Better practice.** Work out time-based states from the dates when they are read (for example, a ticket is expired when its visit date is before today), and check the rule wherever a decision depends on it. If a stored status must change on a date, change it with a scheduled job, not with page views.
 
-**Status.** Partly fixed. The two places where a decision depends on the date now check it themselves: slip approval ([#11](https://github.com/62070271/BISAD_Project/pull/11)) and the scanner, which treats a ticket whose day has passed as expired whatever its stored status says (pull request "Check bookings and tickets on the server"). The page-load updates are kept as they were, so the stored statuses can still lag behind.
+**Status.** Partly fixed. The two places where a decision depends on the date now check it themselves: slip approval ([#11](https://github.com/62070271/BISAD_Project/pull/11)) and the scanner, which treats a ticket whose day has passed as expired whatever its stored status says ([#13](https://github.com/62070271/BISAD_Project/pull/13)). The page-load updates are kept as they were, so the stored statuses can still lag behind.
 
 ## Code structure
 
@@ -251,7 +250,7 @@ $ticket_code = bin2hex(random_bytes(16));   // 32 random characters, impossible 
 
 **Better practice.** Delete code that is no longer used. Git keeps every old version, so nothing is lost: `git log -p -- <file>` or the `v1.0-coursework-2021` tag shows it.
 
-**Status.** Fixed by the pull request "Remove commented-out and unreachable code". It deleted 273 lines across 11 files and added none. Explanatory comments were kept. The pages were compared before and after: once comments and whitespace are ignored, all 39 pages captured are identical.
+**Status.** Fixed by [#14](https://github.com/62070271/BISAD_Project/pull/14). It deleted 273 lines across 11 files and added none. Explanatory comments were kept. The pages were compared before and after: once comments and whitespace are ignored, all 39 pages captured are identical.
 
 ## Working practice
 
@@ -331,5 +330,7 @@ The 2026 work made its own mistakes. These are the ones that were caught, and wh
 
 | Tag | Contents |
 | --- | --- |
-| `v1.0-coursework-2021` | The project as submitted in 2021 |
-| `v2.0` | Not tagged yet. It will mark the end of the 2026 review, when the planned items above are done |
+| [`v1.0-coursework-2021`](https://github.com/62070271/BISAD_Project/tree/v1.0-coursework-2021) | The project as submitted in 2021 |
+| [`v2.0`](https://github.com/62070271/BISAD_Project/tree/v2.0) | The end of the 2026 review: every fix above, the Docker setup, the end-to-end test and this document |
+
+To see everything that changed in the review: [v1.0-coursework-2021...v2.0](https://github.com/62070271/BISAD_Project/compare/v1.0-coursework-2021...v2.0).

@@ -196,7 +196,12 @@ Most of the code in `src/` is as it was written in 2021, as a record of what we 
 
 ## Changes made after the course
 
-The project as submitted for the course is at the tag `v1.0-coursework-2021`.
+| Tag | Contents |
+| --- | --- |
+| [`v1.0-coursework-2021`](https://github.com/62070271/BISAD_Project/tree/v1.0-coursework-2021) | The project as submitted for the course in 2021 |
+| [`v2.0`](https://github.com/62070271/BISAD_Project/tree/v2.0) | The end of the 2026 review: the fixes below, the Docker setup, the end-to-end test and the lessons learned |
+
+To see everything that changed: [v1.0-coursework-2021...v2.0](https://github.com/62070271/BISAD_Project/compare/v1.0-coursework-2021...v2.0). Each fix below was made in its own pull request, whose description explains the problem and the change.
 
 ### Fixes
 
