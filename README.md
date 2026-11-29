@@ -230,7 +230,7 @@ Pictures in `src/Web_Image/` whose names start with `pexels-` are from [Pexels](
 - **Course:** 06026112 Business System Analysis and Design (BISAD)
 - **Institution:** School of Information Technology, King Mongkut's Institute of Technology Ladkrabang (KMITL)
 - **Instructor:** Asst. Prof. Manop Phankokkruad, Ph.D.
-- **Term:** academic year 2021
+- **Term:** second semester of academic year 2020 (B.E. 2563), April–May 2021
 
 | Name | Student ID |
 | --- | --- |
