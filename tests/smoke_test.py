@@ -172,8 +172,26 @@ class Browser:
 
     def __init__(self, label):
         self.label = label
-        jar = http.cookiejar.CookieJar()
-        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(jar), NoRedirect)
+        self.jar = http.cookiejar.CookieJar()
+        self.opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar), NoRedirect)
+
+    def edit_session(self, old, new):
+        """Replace text in this visitor's session file on the server.
+
+        For situations a browser cannot create on demand, such as a visit
+        date that was picked yesterday and is today now. PHP keeps sessions as
+        files in /tmp of the web container. The file is rewritten in place,
+        so it keeps its owner and PHP can still read it.
+        """
+        session_id = next(cookie.value for cookie in self.jar if cookie.name == "PHPSESSID")
+        path = f"/tmp/sess_{session_id}"
+        content = compose("exec", "-T", "web", "cat", path).stdout
+        if old not in content:
+            raise RuntimeError(f"{old!r} is not in the session of {self.label}")
+        done = subprocess.run(["docker", "compose", "exec", "-T", "web", "sh", "-c", f"cat > {path}"],
+                              cwd=REPO, input=content.replace(old, new), text=True, encoding="utf-8", capture_output=True)
+        if done.returncode != 0:
+            raise RuntimeError(done.stderr)
 
     def request(self, path, data=None, files=None):
         """Send a request and return (status, redirect location, page body).
@@ -510,12 +528,21 @@ def test_booking_limits(customer, today, tomorrow):
     status, _, body = customer.get("index.php?error=Please pick a date from tomorrow onward.")
     check("the home page explains the date limit", status == 200 and "alert('Please pick a date from tomorrow onward.')" in body)
 
-    # A visit date that was valid when picked but is not any more (picked
-    # yesterday for today) is refused at the payment step.
     newcomer = Browser("customer with an old date")
     newcomer.login("pat@example.com", "s3cret!pw")
     status, location, _ = newcomer.post("index_back.php", {"type-card-1": "1", "payment": ""})
     check("booking without picking a date is refused", status == 302 and "pick date" in location and order_count() == before, f"{status} {location}")
+
+    # A visit date that was valid when picked but is not any more: picked
+    # yesterday for "tomorrow", which is today now. A browser cannot wait a
+    # day, so the date kept in the session is changed on the server.
+    newcomer.post("index_back.php", {"date": tomorrow, "pick_date": ""})
+    newcomer.get("index.php")
+    newcomer.edit_session(f'"{tomorrow}"', f'"{today}"')     # same length, so PHP still reads the session
+    status, location, _ = newcomer.post("index_back.php", {"type-card-1": "1", "type-card-2": "0",
+                                                            "type-card-3": "0", "type-card-4": "0", "payment": ""})
+    check("a picked date that has become today is refused at payment",
+          status == 302 and "pick date" in location and order_count() == before, f"{status} {location}")
 
     status, location, _ = customer.post("index_back.php", {"type-card-1": "35", "type-card-2": "0", "type-card-3": "0", "type-card-4": "0", "payment": ""})
     check("the largest allowed quantity, 35, is accepted", status == 302 and goes_to(location, "up_payment.php")
@@ -801,6 +828,24 @@ def test_reception(confirm_id, today, tomorrow):
     sql(f"UPDATE ORDERS SET booking_date='{today}' WHERE order_id={order_of_ticket}")
     check("a ticket for today is marked as used", "Use QR-code success" in scan(confirm_id, today) and qr_status() == [["0"]])
     check("scanning a used ticket is refused", "has been used" in scan(confirm_id, today) and qr_status() == [["0"]])
+
+    # Two gates scan the same ticket at the same moment, several times over.
+    # Each gate has its own session, because PHP handles one session's
+    # requests one after the other. Exactly one scan may succeed each time.
+    # Timing decides whether the two requests really overlap, so this shows
+    # the result is right; it cannot force a collision.
+    second_gate = Browser("second gate")
+    second_gate.login("reception@example.com", "demo1234")
+    wrong_rounds = []
+    for round_number in range(4):
+        sql(f"UPDATE QR_CODE SET qrcode_status='1' WHERE confirm_id={confirm_id}")
+        bodies = at_the_same_time(
+            lambda: scan(confirm_id, today),
+            lambda: second_gate.post("scanner.php", {"saccount": confirm_id, "booking_date": today, "btaccept": ""})[2])
+        outcomes = sorted(("Use QR-code success" in body, "has been used" in body) for body in bodies)
+        if outcomes != [(False, True), (True, False)] or qr_status() != [["0"]]:
+            wrong_rounds.append((round_number, outcomes, qr_status()))
+    check("a ticket scanned at two gates at the same moment is accepted once", not wrong_rounds, wrong_rounds)
 
     # A ticket whose day has passed is expired, even while its stored status
     # still says "valid" (statuses are only updated when certain pages load).
